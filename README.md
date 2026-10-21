@@ -1,0 +1,138 @@
+# Auto Nexa
+
+Car marketplace (Otomoto-style) with an AI **copilot** orchestrated by **LangGraph**:
+
+1. **Sell** — natural language → listing draft → ask for missing fields → publish form  
+2. **Buy** — natural language → SQL filters applied immediately on the catalog  
+3. **RAG** — FAQ / policy / listing guide → pgvector → answer with cited sources  
+
+**Stack:** React (Vite) · FastAPI · PostgreSQL + pgvector · Redis · Docker Compose · Claude API (optional offline stub).
+
+Photos default to **local disk** (S3-like object keys, served via `/api/media/...`). Optional MinIO/S3 with `STORAGE_BACKEND=s3` and `docker compose --profile s3`.
+
+---
+
+## Demo video
+
+Watch a short walkthrough of buy / sell / FAQ flows:
+
+[`docs/demo.mp4`](./docs/demo.mp4) · recording script: [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  browser[React]
+  api[FastAPI]
+  pg[(Postgres_pgvector)]
+  storage[(Local_disk_or_S3)]
+  redis[(Redis)]
+  claude[Claude_API]
+  browser --> api
+  api --> pg
+  api --> storage
+  api --> redis
+  api --> claude
+```
+
+```mermaid
+flowchart TB
+  msg[User_message]
+  route[LangGraph_route_intent]
+  msg --> route
+  route -->|sell| sell[extract_ask_emit_draft]
+  route -->|buy| buy[extract_emit_filters]
+  route -->|rag| rag[retrieve_generate_validate]
+  route -->|other| help[help]
+```
+
+---
+
+## Quick start
+
+```bash
+cp .env.example .env
+# optional: ANTHROPIC_API_KEY, EMBEDDING_API_KEY
+docker compose up --build
+```
+
+| | |
+|--|--|
+| Web UI | http://localhost:5173 |
+| API docs | http://localhost:8000/docs |
+| Demo user | `demo@example.com` / `demo12345` |
+
+Without API keys the copilot runs in **offline stub mode** (heuristics) so the demo still works.
+
+More commands: [`docs/COMMANDS.md`](./docs/COMMANDS.md).
+
+### Try these copilot prompts (UI language EN)
+
+| Flow | Prompt |
+|------|--------|
+| Buy | `Looking to buy petrol, up to 100k, from 2020` |
+| Sell | `Selling a Seat Altea 2012, 180k km, diesel, 19k` |
+| FAQ | `How long do I have to edit a listing?` |
+
+---
+
+## Highlights for reviewers
+
+- Full product surface: auth (JWT), listings CRUD, image upload, vehicle catalog, advanced filters & sort, PL/EN i18n  
+- Copilot intents are **routed graphs**, not a single mega-prompt  
+- Catalog-aware sell flow (makes / models / generations + enum resolution)  
+- RAG over a small curated knowledge base with **source citations**  
+- Honest offline path when LLM keys are missing  
+
+---
+
+## Storage
+
+Postgres stores only image **metadata** (`object_key`). Bytes live on:
+
+- **local** — volume under the API container, URL `http://localhost:8000/api/media/...` (default)  
+- **s3** — MinIO/AWS via boto3 when `STORAGE_BACKEND=s3`
+
+The frontend always receives a URL string.
+
+---
+
+## Tests & evals
+
+```bash
+cd backend
+pip install -r requirements.txt
+pytest -q
+python -m eval.run
+# EVAL_LIVE=1 python -m eval.run   # live Claude when key is set
+```
+
+---
+
+## API surface
+
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/api/auth/register`, `/api/auth/login` | JWT |
+| GET/POST | `/api/listings` | filters + create |
+| POST | `/api/listings/{id}/images` | multipart upload |
+| POST | `/api/listings/{id}/images/presign` | presigned PUT (S3) |
+| POST | `/api/copilot/turn` | LangGraph turn |
+| POST | `/api/admin/reindex` | RAG ingest |
+| GET | `/health` | db / storage / redis |
+
+---
+
+## Limitations (honest)
+
+- No payments, P2P chat, Kubernetes, or marketplace scraping  
+- Small curated knowledge corpus (Polish market copy under `knowledge/`)  
+- Stub mode without Anthropic / embedding keys  
+
+---
+
+## License
+
+Portfolio / educational use.

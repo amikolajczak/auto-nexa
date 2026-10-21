@@ -1,0 +1,20 @@
+[
+  {
+    "id": "buy_budget",
+    "message": "Kupię do 100 tys od 2020 benzyna",
+    "expected": {
+      "intent": "buy_search",
+      "year_min": 2020,
+      "price_max": 100000,
+      "fuel": "petrol"
+    }
+  },
+  {
+    "id": "buy_diesel",
+    "message": "Looking for diesel from 2018 under 80000",
+    "expected": {
+      "intent": "buy_search",
+      "fuel": "diesel"
+    }
+  }
+]

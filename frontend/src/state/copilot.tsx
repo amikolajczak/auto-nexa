@@ -1,0 +1,227 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ListingDraft, SearchFilters } from "../api/client";
+import { useI18n } from "../i18n";
+
+export type ChatMsg = {
+  role: "user" | "assistant";
+  content: string;
+  /** Temporary “thinking” row — not sent in conversation history. */
+  pending?: boolean;
+  sources?: { document_id: number; title: string; heading?: string | null; excerpt: string }[];
+};
+
+const emptyDraft: ListingDraft = {
+  title: "",
+  make: "",
+  model: "",
+  generation: "",
+  year: undefined,
+  mileage: undefined,
+  fuel: "",
+  engine_capacity_cc: undefined,
+  engine_power_hp: undefined,
+  transmission: "",
+  drivetrain: "",
+  body_type: "",
+  price: undefined,
+  vin: "",
+  plate_number: "",
+  first_registration_date: null,
+  first_registration_country: null,
+  current_registration_country: null,
+  vehicle_condition: null,
+  damage_status: null,
+  steering: null,
+  seller_type: null,
+  offer_type: null,
+  city: null,
+  voivodeship: null,
+  description: null,
+  color: null,
+  seats: null,
+  doors: null,
+  equipment: [],
+};
+
+type CopilotCtx = {
+  messages: ChatMsg[];
+  setMessages: React.Dispatch<React.SetStateAction<ChatMsg[]>>;
+  draft: ListingDraft;
+  mergeDraft: (partial: ListingDraft) => void;
+  setDraft: React.Dispatch<React.SetStateAction<ListingDraft>>;
+  filters: SearchFilters;
+  setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
+  applyBuyFilters: (partial: SearchFilters) => void;
+  /** Reset chat UI + wipe persisted history so the next turn has no prior context. */
+  resetChat: () => void;
+  /** Bumps on each reset — ignore in-flight responses from an older session. */
+  chatEpoch: number;
+};
+
+const Ctx = createContext<CopilotCtx | null>(null);
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+const WELCOME_MARKERS = [
+  "Opisz auto do sprzedaży",
+  "Describe a car to sell",
+];
+
+export function isWelcomeMessage(content: string): boolean {
+  return WELCOME_MARKERS.some((m) => content.startsWith(m));
+}
+
+export function CopilotProvider({ children }: { children: React.ReactNode }) {
+  const { t, lang } = useI18n();
+  const [messages, setMessages] = useState<ChatMsg[]>(() =>
+    loadJson("ac_copilot_messages", [{ role: "assistant", content: "" }]),
+  );
+  const [draft, setDraft] = useState<ListingDraft>(() => loadJson("ac_copilot_draft", emptyDraft));
+  const [filters, setFilters] = useState<SearchFilters>(() => loadJson("ac_copilot_filters", {}));
+  const [chatEpoch, setChatEpoch] = useState(0);
+
+  const persist = useCallback((key: string, value: unknown) => {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* ignore quota */
+    }
+  }, []);
+
+  const welcomeMessage = useCallback((): ChatMsg => {
+    return { role: "assistant", content: t("copilot.welcome") };
+  }, [t]);
+
+  const resetChat = useCallback(() => {
+    const next = [welcomeMessage()];
+    setMessages(next);
+    persist("ac_copilot_messages", next);
+    setChatEpoch((n) => n + 1);
+  }, [persist, welcomeMessage]);
+
+  // Keep welcome bubble in sync with UI language
+  useEffect(() => {
+    const welcome = t("copilot.welcome");
+    setMessages((prev) => {
+      if (prev.length === 0) {
+        const next = [{ role: "assistant" as const, content: welcome }];
+        persist("ac_copilot_messages", next);
+        return next;
+      }
+      if (prev.length === 1 && prev[0].role === "assistant" && (isWelcomeMessage(prev[0].content) || !prev[0].content)) {
+        const next = [{ role: "assistant" as const, content: welcome }];
+        persist("ac_copilot_messages", next);
+        return next;
+      }
+      if (prev[0]?.role === "assistant" && isWelcomeMessage(prev[0].content)) {
+        const next = [{ ...prev[0], content: welcome }, ...prev.slice(1)];
+        persist("ac_copilot_messages", next);
+        return next;
+      }
+      return prev;
+    });
+  }, [lang, t, persist]);
+
+  const mergeDraft = useCallback(
+    (partial: ListingDraft) => {
+      setDraft((prev) => {
+        const next = { ...prev };
+        for (const [k, v] of Object.entries(partial)) {
+          if (v !== undefined && v !== null && v !== "") {
+            (next as Record<string, unknown>)[k] = v;
+          }
+        }
+        persist("ac_copilot_draft", next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const applyBuyFilters = useCallback(
+    (partial: SearchFilters) => {
+      setFilters((prev) => {
+        const next = { ...prev, ...partial };
+        persist("ac_copilot_filters", next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const wrappedSetMessages: typeof setMessages = useCallback(
+    (updater) => {
+      setMessages((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        persist("ac_copilot_messages", next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const wrappedSetFilters: typeof setFilters = useCallback(
+    (updater) => {
+      setFilters((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        persist("ac_copilot_filters", next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const wrappedSetDraft: typeof setDraft = useCallback(
+    (updater) => {
+      setDraft((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        persist("ac_copilot_draft", next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const value = useMemo(
+    () => ({
+      messages,
+      setMessages: wrappedSetMessages,
+      draft,
+      mergeDraft,
+      setDraft: wrappedSetDraft,
+      filters,
+      setFilters: wrappedSetFilters,
+      applyBuyFilters,
+      resetChat,
+      chatEpoch,
+    }),
+    [
+      messages,
+      wrappedSetMessages,
+      draft,
+      mergeDraft,
+      wrappedSetDraft,
+      filters,
+      wrappedSetFilters,
+      applyBuyFilters,
+      resetChat,
+      chatEpoch,
+    ],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useCopilot() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("CopilotProvider missing");
+  return ctx;
+}

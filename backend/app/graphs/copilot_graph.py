@@ -1,0 +1,53 @@
+from typing import Any, Literal
+
+from langgraph.graph import END, StateGraph
+from sqlalchemy.orm import Session
+
+from app.graphs.nodes.rag_nodes import generate_node, retrieve_node, validate_citations
+from app.graphs.nodes.route import emit_buy, emit_other, emit_sell, route_intent
+from app.graphs.state import CopilotState
+
+
+def _branch(state: CopilotState) -> Literal["sell", "buy", "rag", "other"]:
+    intent = state.get("intent") or "other"
+    if intent == "sell_listing":
+        return "sell"
+    if intent == "buy_search":
+        return "buy"
+    if intent == "knowledge_rag":
+        return "rag"
+    return "other"
+
+
+def build_copilot_graph(db: Session):
+    graph = StateGraph(CopilotState)
+    graph.add_node("route_intent", route_intent)
+    graph.add_node("sell", emit_sell)
+    graph.add_node("buy", emit_buy)
+    graph.add_node("other", emit_other)
+
+    def retrieve(state: CopilotState) -> dict[str, Any]:
+        return retrieve_node(state, db)
+
+    graph.add_node("retrieve", retrieve)
+    graph.add_node("generate", generate_node)
+    graph.add_node("validate", validate_citations)
+
+    graph.set_entry_point("route_intent")
+    graph.add_conditional_edges(
+        "route_intent",
+        _branch,
+        {"sell": "sell", "buy": "buy", "rag": "retrieve", "other": "other"},
+    )
+    graph.add_edge("sell", END)
+    graph.add_edge("buy", END)
+    graph.add_edge("other", END)
+    graph.add_edge("retrieve", "generate")
+    graph.add_edge("generate", "validate")
+    graph.add_edge("validate", END)
+    return graph.compile()
+
+
+def run_copilot(db: Session, state: CopilotState) -> CopilotState:
+    app = build_copilot_graph(db)
+    return app.invoke(state)  # type: ignore[return-value]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sell_seat",
+    "message": "Sprzedam Seat Altea 2012, 180 tys km, diesel, 19 tys",
+    "expected": {
+      "intent": "sell_listing",
+      "make": "Seat",
+      "model": "Altea",
+      "year": 2012,
+      "fuel": "diesel",
+      "price": 19000
+    }
+  },
+  {
+    "id": "sell_toyota",
+    "message": "Selling Toyota Corolla 2020 petrol 60000 km for 52000 PLN",
+    "expected": {
+      "intent": "sell_listing",
+      "make": "Toyota",
+      "year": 2020,
+      "fuel": "petrol"
+    }
+  }
+]

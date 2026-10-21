@@ -1,0 +1,98 @@
+import json
+import logging
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_optional_user
+from app.core.config import get_settings
+from app.core.logging import request_id_ctx
+from app.db.session import get_db
+from app.graphs.copilot_graph import run_copilot
+from app.llm.claude_client import user_facing_text
+from app.models.user import User
+from app.schemas.copilot import CopilotTurnRequest, CopilotTurnResponse, ListingDraft, SearchFilters, SourceRef
+from app.services.redis_client import check_rate_limit
+
+router = APIRouter(prefix="/copilot", tags=["copilot"])
+logger = logging.getLogger(__name__)
+
+
+@router.post("/turn", response_model=CopilotTurnResponse)
+def copilot_turn(
+    body: CopilotTurnRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+) -> CopilotTurnResponse:
+    settings = get_settings()
+    identity = str(user.id) if user else (request.client.host if request.client else "anon")
+    key = f"copilot:rl:{identity}"
+    try:
+        allowed = check_rate_limit(key, settings.copilot_rate_limit_per_minute)
+    except Exception:
+        allowed = True
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")
+
+    started = time.perf_counter()
+    try:
+        result = run_copilot(
+            db,
+            {
+                "message": body.message,
+                "conversation": body.conversation,
+                "draft": body.draft,
+                "mode_hint": body.mode_hint,
+                "lang": body.lang or "pl",
+            },
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("copilot_turn_failed: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Copilot temporarily unavailable. Please try again.",
+        ) from exc
+    latency_ms = int((time.perf_counter() - started) * 1000)
+
+    draft = result.get("listing_draft")
+    if isinstance(draft, dict):
+        draft = ListingDraft.model_validate(draft)
+    filters = result.get("filters")
+    if isinstance(filters, dict):
+        filters = SearchFilters.model_validate(filters)
+    sources = result.get("sources") or []
+    parsed_sources: list[SourceRef] = []
+    for s in sources:
+        if isinstance(s, SourceRef):
+            parsed_sources.append(s)
+        else:
+            parsed_sources.append(SourceRef.model_validate(s))
+
+    logger.info(
+        json.dumps(
+            {
+                "event": "copilot_turn",
+                "request_id": request_id_ctx.get("-"),
+                "intent": result.get("intent"),
+                "latency_ms": latency_ms,
+                "user": identity,
+            }
+        )
+    )
+
+    assistant = user_facing_text(result.get("assistant_message")) or str(result.get("assistant_message") or "")
+    # Never leak raw router/JSON payloads into the chat bubble
+    if assistant.lstrip().startswith("{") and '"intent"' in assistant:
+        assistant = user_facing_text(assistant) or "…"
+
+    return CopilotTurnResponse(
+        intent=result.get("intent") or "other",
+        assistant_message=assistant,
+        listing_draft=draft,
+        filters=filters,
+        missing_fields=list(result.get("missing_fields") or []),
+        sources=parsed_sources,
+        latency_ms=latency_ms,
+    )

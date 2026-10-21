@@ -1,0 +1,12 @@
+[
+  {
+    "id": "rag_edit_window",
+    "message": "Ile mam czasu na edycję ogłoszenia?",
+    "expected_doc_paths": ["faq_sprzedajacy.md", "regulamin.md"]
+  },
+  {
+    "id": "rag_how_to_list",
+    "message": "Jak wystawić ofertę?",
+    "expected_doc_paths": ["przewodnik_wystawianie.md", "faq_sprzedajacy.md"]
+  }
+]

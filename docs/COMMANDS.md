@@ -1,0 +1,187 @@
+# Auto Nexa — commands, URLs, accounts
+
+## URLs (after `docker compose up`)
+
+| What | URL |
+|------|-----|
+| Frontend | http://localhost:5173 |
+| API (Swagger) | http://localhost:8000/docs |
+| API health | http://localhost:8000/health |
+| Media (local storage) | http://localhost:8000/api/media/... |
+| ReDoc | http://localhost:8000/redoc |
+
+Optional MinIO (`docker compose --profile s3` only):
+
+| What | URL |
+|------|-----|
+| MinIO API | http://localhost:9000 |
+| MinIO Console | http://localhost:9001 |
+
+---
+
+## Demo accounts
+
+| | |
+|--|--|
+| Email | `demo@example.com` |
+| Password | `demo12345` |
+
+Login: http://localhost:5173/login · Register: http://localhost:5173/register  
+
+`DEMO_MODE=true` (default) — registration without email confirmation.  
+`DEMO_MODE=false` — verification required; without SMTP, links appear in API logs / `verify_url` / `action_url`.
+
+### Listing photos (seed)
+
+Files live under `assets/seed_cars/{Make_Model}/01.jpg…`. Refresh on a running DB:
+
+```powershell
+docker compose exec api python -m scripts.refresh_listing_images
+```
+
+## Catalog / filters
+
+| What | URL |
+|------|-----|
+| Makes | http://localhost:8000/api/catalog/makes |
+| Models | http://localhost:8000/api/catalog/models?make=Seat |
+| Generations | http://localhost:8000/api/catalog/generations?make=Seat&model=Altea |
+| Enum options | http://localhost:8000/api/catalog/options |
+
+Home: basic filters (make, year, price, fuel) plus expandable **Advanced filters**.
+
+---
+
+## Start / stop
+
+```powershell
+cd <repo-root>
+
+# One-time: local env
+Copy-Item .env.example .env
+# (optional) add ANTHROPIC_API_KEY / EMBEDDING_API_KEY
+
+# Start (default: local storage, no MinIO)
+docker compose up --build
+
+# Detached
+docker compose up --build -d
+
+# Logs
+docker compose logs -f api
+docker compose logs -f web
+
+# Restart (does NOT reload .env into containers)
+docker compose restart
+docker compose restart api web
+
+# After changing .env (API keys, etc.) — recreate containers:
+docker compose up -d --force-recreate api
+# or:
+docker compose down
+docker compose up -d
+
+# Stop
+docker compose down
+
+# Stop and wipe DB/upload volumes (destructive)
+docker compose down -v
+```
+
+### Optional S3 / MinIO storage
+
+Set `STORAGE_BACKEND=s3` in `.env`, then:
+
+```powershell
+docker compose --profile s3 up --build
+```
+
+---
+
+## Useful curl / API
+
+```powershell
+# Health
+curl http://localhost:8000/health
+
+# Listings
+curl "http://localhost:8000/api/listings?page=1&page_size=5"
+
+# Login → token
+curl -X POST http://localhost:8000/api/auth/login `
+  -H "Content-Type: application/json" `
+  -d "{\"email\":\"demo@example.com\",\"password\":\"demo12345\"}"
+
+# Copilot (buy)
+curl -X POST http://localhost:8000/api/copilot/turn `
+  -H "Content-Type: application/json" `
+  -d "{\"message\":\"Looking to buy petrol, up to 100k, from 2020\",\"conversation\":[],\"lang\":\"en\"}"
+
+# Reindex RAG
+curl -X POST http://localhost:8000/api/admin/reindex
+```
+
+---
+
+## Tests and eval (host venv)
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+pytest -q
+python -m eval.run
+# Live Claude:
+# $env:EVAL_LIVE="1"; python -m eval.run
+```
+
+---
+
+## Demo prompts (copilot)
+
+| Mode | Paste into Copilot |
+|------|--------------------|
+| Buy | `Looking to buy petrol, up to 100k, from 2020` |
+| Sell | `Selling a Seat Altea 2012, 180k km, diesel, 19k` |
+| RAG / FAQ | `How long do I have to edit a listing?` |
+
+Recording notes: [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) · video: [demo.mp4](./demo.mp4)
+
+---
+
+## Ports
+
+| Port | Service |
+|------|---------|
+| 5173 | web (Vite) |
+| 8000 | api |
+| 5432 | Postgres |
+| 6379 | Redis |
+| 9000 / 9001 | MinIO (`s3` profile) |
+
+---
+
+## Important `.env` variables
+
+| Variable | Meaning |
+|----------|---------|
+| `STORAGE_BACKEND` | `local` (default) or `s3` |
+| `LOCAL_STORAGE_DIR` | upload directory inside the API container |
+| `API_PUBLIC_URL` | base URL for `/api/media/...` |
+| `ANTHROPIC_API_KEY` | Claude; without key → offline stub |
+| `EMBEDDING_API_KEY` | RAG embeddings; without key → local fallback |
+| `DATABASE_URL` / `REDIS_URL` | also set by Compose |
+
+Full template: [../.env.example](../.env.example)
+
+---
+
+## Docs in this folder
+
+| File | Contents |
+|------|----------|
+| [COMMANDS.md](./COMMANDS.md) | This file |
+| [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) | Recording scenario |
+| [demo.mp4](./demo.mp4) | Product demo video |

@@ -1,0 +1,28 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.models.document import Document, DocumentChunk
+from app.rag.ingest import reindex_knowledge
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.post("/reindex")
+def reindex(db: Session = Depends(get_db)) -> dict:
+    try:
+        result = reindex_knowledge(db)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"status": "ok", **result}
+
+
+@router.get("/documents")
+def list_documents(db: Session = Depends(get_db)) -> dict:
+    docs = db.scalars(select(Document).order_by(Document.id)).all()
+    chunk_count = db.scalar(select(func.count()).select_from(DocumentChunk)) or 0
+    return {
+        "documents": [{"id": d.id, "title": d.title, "path": d.path} for d in docs],
+        "chunk_count": chunk_count,
+    }
