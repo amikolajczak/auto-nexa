@@ -77,8 +77,7 @@ export default function ListingDetailPage() {
       </p>
       {(listing.contact_first_name || listing.contact_phone) && (
         <p className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
-          {t("listing.contact")}:{" "}
-          <span className="font-medium">{listing.contact_first_name || "—"}</span>
+          {t("listing.contact")}: <span className="font-medium">{listing.contact_first_name || "—"}</span>
           {listing.contact_phone ? (
             <>
               {" "}
@@ -100,15 +99,27 @@ export default function ListingDetailPage() {
         <Row label={t("listing.fuel")} value={cat("fuel", listing.fuel, listing.fuel)} />
         <Row label={t("listing.capacity")} value={`${listing.engine_capacity_cc} cm³`} />
         <Row label={t("listing.power")} value={`${listing.engine_power_hp} KM`} />
-        <Row label={t("listing.transmission")} value={cat("transmission", listing.transmission, listing.transmission)} />
+        <Row
+          label={t("listing.transmission")}
+          value={cat("transmission", listing.transmission, listing.transmission)}
+        />
         <Row label={t("listing.drivetrain")} value={cat("drivetrain", listing.drivetrain, listing.drivetrain)} />
         <Row label={t("listing.body")} value={cat("body", listing.body_type, listing.body_type)} />
         <Row label={t("listing.vin")} value={listing.vin} />
         <Row label={t("listing.plate")} value={listing.plate_number} />
         <Row label={t("listing.firstReg")} value={listing.first_registration_date} />
-        <Row label={t("listing.firstRegCountry")} value={cat("country", listing.first_registration_country, listing.first_registration_country)} />
-        <Row label={t("listing.currentRegCountry")} value={cat("country", listing.current_registration_country, listing.current_registration_country)} />
-        <Row label={t("listing.status")} value={cat("condition", listing.vehicle_condition, listing.vehicle_condition)} />
+        <Row
+          label={t("listing.firstRegCountry")}
+          value={cat("country", listing.first_registration_country, listing.first_registration_country)}
+        />
+        <Row
+          label={t("listing.currentRegCountry")}
+          value={cat("country", listing.current_registration_country, listing.current_registration_country)}
+        />
+        <Row
+          label={t("listing.status")}
+          value={cat("condition", listing.vehicle_condition, listing.vehicle_condition)}
+        />
         <Row label={t("listing.damage")} value={cat("damage", listing.damage_status, listing.damage_status)} />
         <Row label={t("listing.steering")} value={cat("steering", listing.steering, listing.steering)} />
         <Row label={t("listing.color")} value={cat("color", listing.color ?? "", listing.color ?? undefined)} />

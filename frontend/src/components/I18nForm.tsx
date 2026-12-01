@@ -5,14 +5,8 @@ type Props = FormHTMLAttributes<HTMLFormElement> & {
   children: ReactNode;
 };
 
-function isValidatable(
-  el: EventTarget | null,
-): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
-  return (
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLSelectElement ||
-    el instanceof HTMLTextAreaElement
-  );
+function isValidatable(el: EventTarget | null): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
+  return el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement;
 }
 
 /** Native browser validation bubbles ignore page i18n — setCustomValidity fixes that. */

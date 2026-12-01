@@ -113,7 +113,9 @@ export default function MyListingsPage() {
                   {img ? (
                     <img src={img.url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-xs text-slate-400">{t("common.noPhoto")}</div>
+                    <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                      {t("common.noPhoto")}
+                    </div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

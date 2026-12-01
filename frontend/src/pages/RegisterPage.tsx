@@ -68,7 +68,10 @@ export default function RegisterPage() {
   }
 
   return (
-    <I18nForm onSubmit={onSubmit} className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <I18nForm
+      onSubmit={onSubmit}
+      className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
       <h1 className="font-display text-2xl font-bold">{t("auth.registerTitle")}</h1>
       <p className="text-sm text-slate-600">{t("auth.registerHint")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -122,7 +125,11 @@ export default function RegisterPage() {
         minLength={8}
       />
       {error && <p className="break-all text-sm text-red-600">{error}</p>}
-      <button type="submit" disabled={busy} className="w-full rounded-xl bg-accent py-2 font-medium text-white disabled:opacity-50">
+      <button
+        type="submit"
+        disabled={busy}
+        className="w-full rounded-xl bg-accent py-2 font-medium text-white disabled:opacity-50"
+      >
         {t("auth.createAccount")}
       </button>
       <p className="text-center text-sm text-slate-600">

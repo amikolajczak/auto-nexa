@@ -33,7 +33,10 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <I18nForm onSubmit={onSubmit} className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <I18nForm
+      onSubmit={onSubmit}
+      className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
       <h1 className="font-display text-2xl font-bold">{t("auth.resetTitle")}</h1>
       <input
         className="w-full rounded-xl border border-slate-200 px-3 py-2"

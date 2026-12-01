@@ -106,8 +106,7 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
     } catch (err) {
       if (epochRef.current !== epochAtStart) return;
       const raw = err instanceof Error ? err.message : String(err);
-      const msg =
-        raw === "Failed to fetch" || /network|fetch/i.test(raw) ? t("copilot.networkError") : raw;
+      const msg = raw === "Failed to fetch" || /network|fetch/i.test(raw) ? t("copilot.networkError") : raw;
       setMessages((m) => [
         ...m.filter((x) => !x.pending),
         {

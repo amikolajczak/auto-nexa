@@ -259,7 +259,11 @@ export default function HomePage() {
               value={filters.engine_power_hp_max ?? ""}
               onChange={(e) => updateField("engine_power_hp_max", e.target.value)}
             />
-            <select className={inputClass} value={filters.fuel ?? ""} onChange={(e) => updateField("fuel", e.target.value)}>
+            <select
+              className={inputClass}
+              value={filters.fuel ?? ""}
+              onChange={(e) => updateField("fuel", e.target.value)}
+            >
               <option value="">{t("home.fuel")}</option>
               {options?.fuels.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -294,7 +298,11 @@ export default function HomePage() {
                   </option>
                 ))}
               </select>
-              <select className={inputClass} value={filters.drivetrain ?? ""} onChange={(e) => updateField("drivetrain", e.target.value)}>
+              <select
+                className={inputClass}
+                value={filters.drivetrain ?? ""}
+                onChange={(e) => updateField("drivetrain", e.target.value)}
+              >
                 <option value="">{t("home.drivetrain")}</option>
                 {options?.drivetrains.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -317,7 +325,11 @@ export default function HomePage() {
                 value={filters.seats ?? ""}
                 onChange={(e) => updateField("seats", e.target.value)}
               />
-              <select className={inputClass} value={filters.color ?? ""} onChange={(e) => updateField("color", e.target.value)}>
+              <select
+                className={inputClass}
+                value={filters.color ?? ""}
+                onChange={(e) => updateField("color", e.target.value)}
+              >
                 <option value="">{t("home.color")}</option>
                 {options?.colors?.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -352,7 +364,11 @@ export default function HomePage() {
                   </option>
                 ))}
               </select>
-              <select className={inputClass} value={filters.steering ?? ""} onChange={(e) => updateField("steering", e.target.value)}>
+              <select
+                className={inputClass}
+                value={filters.steering ?? ""}
+                onChange={(e) => updateField("steering", e.target.value)}
+              >
                 <option value="">{t("home.steering")}</option>
                 {options?.steerings.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -363,7 +379,12 @@ export default function HomePage() {
             </FilterGroup>
 
             <FilterGroup title={t("home.group.vin")}>
-              <input className={inputClass} placeholder={t("home.vin")} value={filters.vin ?? ""} onChange={(e) => updateField("vin", e.target.value)} />
+              <input
+                className={inputClass}
+                placeholder={t("home.vin")}
+                value={filters.vin ?? ""}
+                onChange={(e) => updateField("vin", e.target.value)}
+              />
               <input
                 className={inputClass}
                 placeholder={t("home.plate")}
@@ -423,7 +444,11 @@ export default function HomePage() {
                   </option>
                 ))}
               </select>
-              <select className={inputClass} value={filters.offer_type ?? ""} onChange={(e) => updateField("offer_type", e.target.value)}>
+              <select
+                className={inputClass}
+                value={filters.offer_type ?? ""}
+                onChange={(e) => updateField("offer_type", e.target.value)}
+              >
                 <option value="">{t("home.offerType")}</option>
                 {options?.offer_types.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -492,13 +517,16 @@ export default function HomePage() {
                     {img ? (
                       <img src={img.url} alt={item.title} className="h-full w-full object-cover" />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-slate-400">{t("common.noPhoto")}</div>
+                      <div className="flex h-full items-center justify-center text-slate-400">
+                        {t("common.noPhoto")}
+                      </div>
                     )}
                   </div>
                   <div className="p-3">
                     <h3 className="font-display font-semibold">{item.title}</h3>
                     <p className="text-sm text-slate-600">
-                      {item.year} · {item.mileage.toLocaleString(locale)} {t("common.km")} · {cat("fuel", item.fuel, item.fuel)}
+                      {item.year} · {item.mileage.toLocaleString(locale)} {t("common.km")} ·{" "}
+                      {cat("fuel", item.fuel, item.fuel)}
                       {item.city ? ` · ${item.city}` : ""}
                     </p>
                     <p className="mt-1 text-lg font-bold text-accent">

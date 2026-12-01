@@ -173,7 +173,8 @@ const pl: Dict = {
   "edit.title": "Edycja oferty",
   "edit.back": "← Moje oferty",
   "edit.photos": "Zdjęcia",
-  "edit.photosHint": "Min. 1, max {{max}}. Nowe pliki są dodawane do istniejących (nie nadpisują). Pozostało slotów: {{slots}}.",
+  "edit.photosHint":
+    "Min. 1, max {{max}}. Nowe pliki są dodawane do istniejących (nie nadpisują). Pozostało slotów: {{slots}}.",
   "edit.primary": "Główne",
   "edit.removePhoto": "Usuń zdjęcie",
   "edit.addPhotos": "Dodaj kolejne zdjęcia (do {{n}})",
@@ -272,8 +273,7 @@ const pl: Dict = {
   "copilot.placeholder": "Napisz do copilota…",
   "copilot.send": "Wyślij",
   "copilot.thinking": "Copilot myśli…",
-  "copilot.networkError":
-    "Brak połączenia z API (localhost:8000). Sprawdź, czy Docker działa: docker compose ps",
+  "copilot.networkError": "Brak połączenia z API (localhost:8000). Sprawdź, czy Docker działa: docker compose ps",
   "copilot.error": "Błąd copilota: {{msg}}",
 
   "equip.placeholder": "Wybierz wyposażenie",
