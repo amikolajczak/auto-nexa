@@ -1,12 +1,24 @@
 from functools import lru_cache
+from typing import Literal, Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Known placeholder values shipped in code and .env.example; never acceptable in production.
+_PLACEHOLDER_SECRETS = {"dev-secret-change-me", "change-me-to-a-long-random-string"}
+_MIN_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        # Validation errors are printed at startup; never echo secrets (keys, SMTP password) into logs.
+        hide_input_in_errors=True,
+    )
 
-    app_env: str = "development"
+    app_env: Literal["development", "production"] = "development"
     # When true: registration auto-verifies email (no confirmation required)
     demo_mode: bool = True
     secret_key: str = "dev-secret-change-me"
@@ -53,6 +65,23 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "noreply@autocopilot.local"
     smtp_use_tls: bool = True
+
+    @model_validator(mode="after")
+    def _refuse_unsafe_production_config(self) -> Self:
+        """Fail at startup rather than run production with development defaults."""
+        if self.app_env == "development":
+            return self
+        problems = []
+        if self.secret_key in _PLACEHOLDER_SECRETS or len(self.secret_key) < _MIN_SECRET_LENGTH:
+            problems.append(
+                f"SECRET_KEY must be a random value of at least {_MIN_SECRET_LENGTH} characters "
+                '(e.g. python -c "import secrets; print(secrets.token_urlsafe(48))")'
+            )
+        if not self.demo_mode and not self.smtp_host:
+            problems.append("SMTP_HOST is required when DEMO_MODE=false; verification links cannot reach users")
+        if problems:
+            raise ValueError(f"Unsafe configuration for APP_ENV={self.app_env}: " + "; ".join(problems))
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
