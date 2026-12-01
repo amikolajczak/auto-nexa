@@ -110,8 +110,9 @@ pip install -r requirements-dev.txt
 # Database tests need a dedicated, empty database (seed data would skew assertions)
 docker compose exec db createdb -U autocopilot autocopilot_test
 export TEST_DATABASE_URL=postgresql+psycopg://autocopilot:autocopilot@localhost:5432/autocopilot_test
+export TEST_REDIS_URL=redis://localhost:6379/15   # separate logical DB for rate-limit tests
 
-pytest -q        # without TEST_DATABASE_URL, database tests are skipped
+pytest -q        # tests whose URL is not set are skipped
 python -m eval.run
 # EVAL_LIVE=1 python -m eval.run   # live Claude when key is set
 ```

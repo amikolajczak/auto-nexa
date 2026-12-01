@@ -32,6 +32,9 @@ def copilot_turn(
     try:
         allowed = check_rate_limit(key, settings.copilot_rate_limit_per_minute)
     except Exception:
+        # Fail open: a Redis outage should degrade abuse protection, not take the copilot
+        # down. It must be visible, though, since the limit is silently off while it lasts.
+        logger.warning('"rate_limit_unavailable","key":"%s"', key, exc_info=True)
         allowed = True
     if not allowed:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")
