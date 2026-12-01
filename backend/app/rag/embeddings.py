@@ -22,7 +22,7 @@ def _local_embedding(text: str, dims: int) -> list[float]:
         if len(chunk) == 4:
             vec[i % dims] += struct.unpack("f", chunk)[0] * 0.01
     norm = np.linalg.norm(vec) or 1.0
-    return (vec / norm).tolist()
+    return [float(x) for x in vec / norm]
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:

@@ -99,9 +99,10 @@ def emit_sell(state: CopilotState) -> dict[str, Any]:
     incoming = dict(raw.get("listing_draft") or {})
     # Fill make/model from the user message when the model omitted a catalog brand
     # (e.g. Seat was missing from a truncated makes hint).
-    seed = {}
-    if state.get("draft"):
-        seed.update(state["draft"].model_dump())
+    seed: dict[str, Any] = {}
+    existing = state.get("draft")
+    if existing:
+        seed.update(existing.model_dump())
     seed.update({k: v for k, v in incoming.items() if v not in (None, "")})
     inferred = infer_make_model_from_text(state.get("message") or "", seed)
     for key, value in inferred.items():

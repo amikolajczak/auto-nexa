@@ -50,4 +50,4 @@ def build_copilot_graph(db: Session):
 
 def run_copilot(db: Session, state: CopilotState) -> CopilotState:
     app = build_copilot_graph(db)
-    return app.invoke(state)  # type: ignore[return-value]
+    return app.invoke(state)
