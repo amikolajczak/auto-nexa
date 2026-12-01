@@ -269,8 +269,6 @@ def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
             if pm.group(2):
                 val *= 1000
             filters["price_max"] = val
-        elif re.search(r"under\s+(\d+)", lower):
-            filters["price_max"] = int(re.search(r"under\s+(\d+)", lower).group(1))
         return {
             "intent": "buy_search",
             "assistant_message": msg(lang, "buy_stub"),

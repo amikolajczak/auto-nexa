@@ -268,12 +268,12 @@ def delete_image(db: Session, listing: Listing, image_id: int, storage: StorageS
         logger.warning("image_object_delete_failed key=%s", image.object_key, exc_info=True)
     db.delete(image)
     db.commit()
-    listing = get_listing(db, listing.id)  # type: ignore[assignment]
-    if listing and was_primary and listing.images:
-        listing.images[0].is_primary = True
+    refreshed = get_listing(db, listing.id)
+    if refreshed and was_primary and refreshed.images:
+        refreshed.images[0].is_primary = True
         db.commit()
-        listing = get_listing(db, listing.id)
-    return listing
+        refreshed = get_listing(db, listing.id)
+    return refreshed
 
 
 def serialize_listing(listing: Listing, storage: StorageService) -> dict:
