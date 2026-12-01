@@ -37,3 +37,6 @@ redis_data/
 # Local scratch / oversized originals (keep docs/demo.mp4)
 *.orig
 *.tmp
+
+# TypeScript incremental build cache
+*.tsbuildinfo
