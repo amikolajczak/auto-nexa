@@ -18,6 +18,7 @@ from app.schemas.listing import (
     PresignResponse,
 )
 from app.services import listings as listing_service
+from app.services.images import InvalidImage, detect_image_type
 from app.services.storage import StorageService, get_storage
 
 router = APIRouter(prefix="/listings", tags=["listings"])
@@ -260,9 +261,6 @@ async def upload_image_multipart(
     storage: StorageService = Depends(get_storage),
 ) -> ListingOut:
     settings = get_settings()
-    content_type = file.content_type or "application/octet-stream"
-    if content_type not in settings.allowed_image_type_list:
-        raise HTTPException(status_code=400, detail=f"Unsupported content type: {content_type}")
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
         raise HTTPException(status_code=404, detail="Listing not found")
@@ -270,9 +268,19 @@ async def upload_image_multipart(
         raise HTTPException(status_code=403, detail="Not your listing")
     if len(listing.images) >= settings.max_images_per_listing:
         raise HTTPException(status_code=400, detail="Image limit reached")
-    data = await file.read()
+    # Read at most one byte past the limit: enough to detect an oversized file without
+    # loading it into memory. (The request body itself is capped at the reverse proxy.)
+    data = await file.read(settings.max_image_bytes + 1)
     if len(data) > settings.max_image_bytes:
-        raise HTTPException(status_code=400, detail="File too large")
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File too large")
+    try:
+        content_type = detect_image_type(data)
+    except InvalidImage as exc:
+        raise HTTPException(status_code=400, detail="File is not a valid image") from exc
+    if content_type not in settings.allowed_image_type_list:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=f"Unsupported image type: {content_type}"
+        )
     key = storage.build_object_key(listing_id, content_type)
     storage.put_bytes(key, data, content_type)
     listing_service.add_image(db, listing, object_key=key, content_type=content_type, is_primary=False)
