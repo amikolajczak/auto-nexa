@@ -2,11 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.deps import require_admin
 from app.db.session import get_db
 from app.models.document import Document, DocumentChunk
 from app.rag.ingest import reindex_knowledge
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+# Every route here is operational (reindexing spends embedding budget and rewrites the
+# knowledge base), so authorization is enforced once at the router level.
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
 @router.post("/reindex")
