@@ -38,14 +38,10 @@ class TokenResponse(BaseModel):
 class RegisterResponse(BaseModel):
     message: str
     email: EmailStr
-    # Only in development / when SMTP is unset — helps demo without a mailbox
-    verify_url: str | None = None
 
 
 class MessageResponse(BaseModel):
     message: str
-    # Dev convenience when SMTP unset
-    action_url: str | None = None
 
 
 class ForgotPasswordRequest(BaseModel):

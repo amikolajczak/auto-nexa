@@ -179,7 +179,7 @@ export async function register(payload: RegisterPayload) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await res.text());
-  return res.json() as Promise<{ message: string; email: string; verify_url?: string | null }>;
+  return res.json() as Promise<{ message: string; email: string }>;
 }
 
 export async function login(email: string, password: string) {
@@ -205,7 +205,7 @@ export async function resendVerification(email: string) {
     body: JSON.stringify({ email }),
   });
   if (!res.ok) throw new Error(await res.text());
-  return res.json() as Promise<{ message: string; action_url?: string | null }>;
+  return res.json() as Promise<{ message: string }>;
 }
 
 export async function forgotPassword(email: string) {
@@ -215,7 +215,7 @@ export async function forgotPassword(email: string) {
     body: JSON.stringify({ email }),
   });
   if (!res.ok) throw new Error(await res.text());
-  return res.json() as Promise<{ message: string; action_url?: string | null }>;
+  return res.json() as Promise<{ message: string }>;
 }
 
 export async function resetPassword(token: string, password: string, password_confirm: string) {

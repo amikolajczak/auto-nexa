@@ -44,11 +44,6 @@ def _reset_url(token: str) -> str:
     return f"{settings.web_public_url.rstrip('/')}/reset-password?token={token}"
 
 
-def _dev_expose_links() -> bool:
-    settings = get_settings()
-    return settings.app_env == "development" or not settings.smtp_host
-
-
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterResponse:
     settings = get_settings()
@@ -72,7 +67,6 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
         return RegisterResponse(
             message="Konto utworzone (tryb demo — bez potwierdzenia e-mail). Możesz się zalogować.",
             email=user.email,
-            verify_url=None,
         )
 
     token = _token()
@@ -89,13 +83,11 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
     db.add(user)
     db.commit()
 
-    url = _verify_url(token)
-    send_verification_email(to=user.email, first_name=user.first_name, verify_url=url)
+    send_verification_email(to=user.email, first_name=user.first_name, verify_url=_verify_url(token))
 
     return RegisterResponse(
         message="Konto utworzone. Sprawdź e-mail i potwierdź adres, zanim się zalogujesz.",
         email=user.email,
-        verify_url=url if _dev_expose_links() else None,
     )
 
 
@@ -140,8 +132,6 @@ def resend_verification(body: ResendVerificationRequest, db: Session = Depends(g
     db.commit()
     url = _verify_url(token)
     send_verification_email(to=user.email, first_name=user.first_name, verify_url=url)
-    if _dev_expose_links():
-        return MessageResponse(message=generic.message, action_url=url)
     return generic
 
 
@@ -157,8 +147,6 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)) 
     db.commit()
     url = _reset_url(token)
     send_password_reset_email(to=user.email, first_name=user.first_name, reset_url=url)
-    if _dev_expose_links():
-        return MessageResponse(message=generic.message, action_url=url)
     return generic
 
 

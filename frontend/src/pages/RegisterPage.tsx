@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ message: string; verify_url?: string | null } | null>(null);
+  const [done, setDone] = useState<{ message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent) {
@@ -49,14 +49,6 @@ export default function RegisterPage() {
         <h1 className="font-display text-2xl font-bold">{t("auth.checkEmail")}</h1>
         <p className="text-sm text-slate-700">{done.message}</p>
         <p className="text-sm text-slate-600">{t("auth.sentTo", { email })}</p>
-        {done.verify_url && (
-          <p className="text-sm">
-            {t("auth.devLinkHint")}{" "}
-            <a href={done.verify_url} className="font-medium text-accent hover:underline">
-              {t("auth.confirmAccount")}
-            </a>
-          </p>
-        )}
         <Link
           to={`/login${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`}
           className="inline-block rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white"

@@ -30,7 +30,11 @@ Optional MinIO (`docker compose --profile s3` only):
 Login: http://localhost:5173/login · Register: http://localhost:5173/register  
 
 `DEMO_MODE=true` (default) — registration without email confirmation.  
-`DEMO_MODE=false` — verification required; without SMTP, links appear in API logs / `verify_url` / `action_url`.
+`DEMO_MODE=false` — verification required. Without SMTP, verification and password-reset links are only written to the API log:
+
+```powershell
+docker compose logs api | Select-String email_console
+```
 
 ### Listing photos (seed)
 
