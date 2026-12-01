@@ -1,5 +1,7 @@
 # Auto Nexa
 
+[![CI](https://github.com/amikolajczak/auto-nexa/actions/workflows/ci.yml/badge.svg)](https://github.com/amikolajczak/auto-nexa/actions/workflows/ci.yml)
+
 Car marketplace (Otomoto-style) with an AI **copilot** orchestrated by **LangGraph**:
 
 1. **Sell** — natural language → listing draft → ask for missing fields → publish form  
