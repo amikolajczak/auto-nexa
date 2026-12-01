@@ -70,10 +70,7 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
-const WELCOME_MARKERS = [
-  "Opisz auto do sprzedaży",
-  "Describe a car to sell",
-];
+const WELCOME_MARKERS = ["Opisz auto do sprzedaży", "Describe a car to sell"];
 
 export function isWelcomeMessage(content: string): boolean {
   return WELCOME_MARKERS.some((m) => content.startsWith(m));
@@ -116,7 +113,11 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
         persist("ac_copilot_messages", next);
         return next;
       }
-      if (prev.length === 1 && prev[0].role === "assistant" && (isWelcomeMessage(prev[0].content) || !prev[0].content)) {
+      if (
+        prev.length === 1 &&
+        prev[0].role === "assistant" &&
+        (isWelcomeMessage(prev[0].content) || !prev[0].content)
+      ) {
         const next = [{ role: "assistant" as const, content: welcome }];
         persist("ac_copilot_messages", next);
         return next;

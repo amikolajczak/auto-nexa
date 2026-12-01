@@ -272,8 +272,7 @@ const en: Dict = {
   "copilot.placeholder": "Message the copilot…",
   "copilot.send": "Send",
   "copilot.thinking": "Copilot is thinking…",
-  "copilot.networkError":
-    "Cannot reach the API (localhost:8000). Check Docker is running: docker compose ps",
+  "copilot.networkError": "Cannot reach the API (localhost:8000). Check Docker is running: docker compose ps",
   "copilot.error": "Copilot error: {{msg}}",
 
   "equip.placeholder": "Select equipment",

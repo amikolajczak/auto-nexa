@@ -47,7 +47,10 @@ export default function LoginPage() {
   }
 
   return (
-    <I18nForm onSubmit={onSubmit} className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <I18nForm
+      onSubmit={onSubmit}
+      className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
       <h1 className="font-display text-2xl font-bold">{t("auth.loginTitle")}</h1>
       <p className="text-sm text-slate-600">{sellFlow ? t("auth.loginSellHint") : t("auth.loginHint")}</p>
       <input

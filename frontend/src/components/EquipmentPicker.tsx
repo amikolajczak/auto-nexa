@@ -10,23 +10,14 @@ type Props = {
   placeholder?: string;
 };
 
-export default function EquipmentPicker({
-  categories,
-  value,
-  onChange,
-  className = "",
-  placeholder,
-}: Props) {
+export default function EquipmentPicker({ categories, value, onChange, className = "", placeholder }: Props) {
   const { t } = useI18n();
   const catLabel = useCatalogLabel();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const ph = placeholder ?? t("equip.placeholder");
 
-  const selectedLabels = useMemo(
-    () => value.map((v) => catLabel("equip", v)),
-    [value, catLabel],
-  );
+  const selectedLabels = useMemo(() => value.map((v) => catLabel("equip", v)), [value, catLabel]);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -92,11 +83,7 @@ export default function EquipmentPicker({
                         key={opt.value}
                         className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 text-sm hover:bg-slate-50"
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggle(opt.value, exclusiveValues)}
-                        />
+                        <input type="checkbox" checked={checked} onChange={() => toggle(opt.value, exclusiveValues)} />
                         {catLabel("equip", opt.value, opt.label)}
                       </label>
                     );

@@ -161,7 +161,10 @@ export default function SellPage() {
 
   return (
     <div className="relative pb-8">
-      <I18nForm onSubmit={onSubmit} className="max-w-2xl space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <I18nForm
+        onSubmit={onSubmit}
+        className="max-w-2xl space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      >
         <div>
           <h1 className="font-display text-2xl font-bold">{t("sell.title")}</h1>
         </div>
@@ -170,7 +173,12 @@ export default function SellPage() {
           <h2 className="font-display text-lg font-semibold">{t("sell.section.basic")}</h2>
           <label className="block text-sm">
             <FieldLabel>{t("sell.titleField")}</FieldLabel>
-            <input className={inputClass} value={draft.title ?? ""} onChange={(e) => patch("title", e.target.value)} required />
+            <input
+              className={inputClass}
+              value={draft.title ?? ""}
+              onChange={(e) => patch("title", e.target.value)}
+              required
+            />
           </label>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-sm">
@@ -237,7 +245,12 @@ export default function SellPage() {
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.body")}</FieldLabel>
-              <select className={inputClass} value={draft.body_type ?? ""} required onChange={(e) => patch("body_type", e.target.value)}>
+              <select
+                className={inputClass}
+                value={draft.body_type ?? ""}
+                required
+                onChange={(e) => patch("body_type", e.target.value)}
+              >
                 <option value="">{t("common.choose")}</option>
                 {options?.body_types.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -274,7 +287,12 @@ export default function SellPage() {
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.fuel")}</FieldLabel>
-              <select className={inputClass} value={draft.fuel ?? ""} required onChange={(e) => patch("fuel", e.target.value)}>
+              <select
+                className={inputClass}
+                value={draft.fuel ?? ""}
+                required
+                onChange={(e) => patch("fuel", e.target.value)}
+              >
                 <option value="">{t("common.choose")}</option>
                 {options?.fuels.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -301,7 +319,12 @@ export default function SellPage() {
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.drivetrain")}</FieldLabel>
-              <select className={inputClass} value={draft.drivetrain ?? ""} required onChange={(e) => patch("drivetrain", e.target.value)}>
+              <select
+                className={inputClass}
+                value={draft.drivetrain ?? ""}
+                required
+                onChange={(e) => patch("drivetrain", e.target.value)}
+              >
                 <option value="">{t("common.choose")}</option>
                 {options?.drivetrains.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -328,7 +351,12 @@ export default function SellPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
               <FieldLabel>{t("sell.vin")}</FieldLabel>
-              <input className={inputClass} value={draft.vin ?? ""} required onChange={(e) => patch("vin", e.target.value)} />
+              <input
+                className={inputClass}
+                value={draft.vin ?? ""}
+                required
+                onChange={(e) => patch("vin", e.target.value)}
+              />
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.plate")}</FieldLabel>
@@ -421,7 +449,12 @@ export default function SellPage() {
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.steering")}</FieldLabel>
-              <select className={inputClass} value={draft.steering ?? ""} required onChange={(e) => patch("steering", e.target.value)}>
+              <select
+                className={inputClass}
+                value={draft.steering ?? ""}
+                required
+                onChange={(e) => patch("steering", e.target.value)}
+              >
                 <option value="">{t("common.choose")}</option>
                 {options?.steerings.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -448,7 +481,12 @@ export default function SellPage() {
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.offerType")}</FieldLabel>
-              <select className={inputClass} value={draft.offer_type ?? ""} required onChange={(e) => patch("offer_type", e.target.value)}>
+              <select
+                className={inputClass}
+                value={draft.offer_type ?? ""}
+                required
+                onChange={(e) => patch("offer_type", e.target.value)}
+              >
                 <option value="">{t("common.choose")}</option>
                 {options?.offer_types.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -475,7 +513,12 @@ export default function SellPage() {
             </label>
             <label className="block text-sm">
               <FieldLabel>{t("sell.city")}</FieldLabel>
-              <input className={inputClass} value={draft.city ?? ""} required onChange={(e) => patch("city", e.target.value)} />
+              <input
+                className={inputClass}
+                value={draft.city ?? ""}
+                required
+                onChange={(e) => patch("city", e.target.value)}
+              />
             </label>
             <label className="block text-sm sm:col-span-2">
               <FieldLabel>{t("sell.voivodeship")}</FieldLabel>
@@ -511,7 +554,11 @@ export default function SellPage() {
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-sm">
               <FieldLabel>{t("sell.color")}</FieldLabel>
-              <select className={inputClass} value={draft.color ?? ""} onChange={(e) => patch("color", e.target.value || null)}>
+              <select
+                className={inputClass}
+                value={draft.color ?? ""}
+                onChange={(e) => patch("color", e.target.value || null)}
+              >
                 <option value="">{t("common.choose")}</option>
                 {draft.color && !options?.colors?.some((o) => o.value === draft.color) && (
                   <option value={draft.color}>{cat("color", draft.color, draft.color)}</option>
@@ -568,7 +615,11 @@ export default function SellPage() {
         </section>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button type="submit" disabled={busy} className="rounded-xl bg-accent px-4 py-2 font-medium text-white disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-xl bg-accent px-4 py-2 font-medium text-white disabled:opacity-50"
+        >
           {t("sell.submit")}
         </button>
       </I18nForm>

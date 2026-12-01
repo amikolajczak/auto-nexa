@@ -137,7 +137,12 @@ export default function EditListingPage() {
         </p>
         <label className="block text-sm">
           <span className="mb-1 block text-slate-600">{t("edit.titleField")}</span>
-          <input className={inputClass} value={form.title ?? ""} required onChange={(e) => patch("title", e.target.value)} />
+          <input
+            className={inputClass}
+            value={form.title ?? ""}
+            required
+            onChange={(e) => patch("title", e.target.value)}
+          />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
@@ -162,7 +167,12 @@ export default function EditListingPage() {
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-slate-600">{t("edit.fuel")}</span>
-            <select className={inputClass} value={form.fuel ?? ""} required onChange={(e) => patch("fuel", e.target.value)}>
+            <select
+              className={inputClass}
+              value={form.fuel ?? ""}
+              required
+              onChange={(e) => patch("fuel", e.target.value)}
+            >
               {options?.fuels.map((o) => (
                 <option key={o.value} value={o.value}>
                   {cat("fuel", o.value, o.label)}
@@ -181,7 +191,12 @@ export default function EditListingPage() {
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-slate-600">{t("edit.city")}</span>
-            <input className={inputClass} value={form.city ?? ""} required onChange={(e) => patch("city", e.target.value)} />
+            <input
+              className={inputClass}
+              value={form.city ?? ""}
+              required
+              onChange={(e) => patch("city", e.target.value)}
+            />
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-slate-600">{t("edit.voivodeship")}</span>
@@ -344,7 +359,11 @@ export default function EditListingPage() {
         </section>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button type="submit" disabled={busy} className="rounded-xl bg-accent px-4 py-2 font-medium text-white disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-xl bg-accent px-4 py-2 font-medium text-white disabled:opacity-50"
+        >
           {t("common.save")}
         </button>
       </I18nForm>
