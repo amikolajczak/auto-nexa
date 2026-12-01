@@ -1,4 +1,3 @@
-import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,7 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import get_settings
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    hash_one_time_token,
+    hash_password,
+    new_one_time_token,
+    verify_password,
+)
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
@@ -28,10 +33,6 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
-
-
-def _token() -> str:
-    return secrets.token_urlsafe(32)
 
 
 def _verify_url(token: str) -> str:
@@ -59,8 +60,6 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
             last_name=body.last_name.strip(),
             phone=body.phone.strip(),
             email_verified=True,
-            email_verify_token=None,
-            email_verify_expires=None,
         )
         db.add(user)
         db.commit()
@@ -69,7 +68,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
             email=user.email,
         )
 
-    token = _token()
+    token, token_hash = new_one_time_token()
     user = User(
         email=body.email.lower(),
         password_hash=hash_password(body.password),
@@ -77,7 +76,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
         last_name=body.last_name.strip(),
         phone=body.phone.strip(),
         email_verified=False,
-        email_verify_token=token,
+        email_verify_token_hash=token_hash,
         email_verify_expires=_utcnow() + timedelta(hours=24),
     )
     db.add(user)
@@ -107,13 +106,13 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
 
 @router.get("/verify-email", response_model=MessageResponse)
 def verify_email(token: str, db: Session = Depends(get_db)) -> MessageResponse:
-    user = db.scalars(select(User).where(User.email_verify_token == token)).first()
+    user = db.scalars(select(User).where(User.email_verify_token_hash == hash_one_time_token(token))).first()
     if not user:
         raise HTTPException(status_code=400, detail="Invalid or expired verification link")
     if user.email_verify_expires and user.email_verify_expires < _utcnow():
         raise HTTPException(status_code=400, detail="Verification link expired")
     user.email_verified = True
-    user.email_verify_token = None
+    user.email_verify_token_hash = None
     user.email_verify_expires = None
     db.commit()
     return MessageResponse(message="E-mail potwierdzony. Możesz się zalogować.")
@@ -126,8 +125,7 @@ def resend_verification(body: ResendVerificationRequest, db: Session = Depends(g
     generic = MessageResponse(message="Jeśli konto istnieje i nie jest potwierdzone, wysłaliśmy nowy link.")
     if not user or user.email_verified:
         return generic
-    token = _token()
-    user.email_verify_token = token
+    token, user.email_verify_token_hash = new_one_time_token()
     user.email_verify_expires = _utcnow() + timedelta(hours=24)
     db.commit()
     url = _verify_url(token)
@@ -141,8 +139,7 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)) 
     user = db.scalars(select(User).where(User.email == body.email.lower())).first()
     if not user:
         return generic
-    token = _token()
-    user.password_reset_token = token
+    token, user.password_reset_token_hash = new_one_time_token()
     user.password_reset_expires = _utcnow() + timedelta(hours=1)
     db.commit()
     url = _reset_url(token)
@@ -152,18 +149,19 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)) 
 
 @router.post("/reset-password", response_model=MessageResponse)
 def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)) -> MessageResponse:
-    user = db.scalars(select(User).where(User.password_reset_token == body.token)).first()
+    token_hash = hash_one_time_token(body.token)
+    user = db.scalars(select(User).where(User.password_reset_token_hash == token_hash)).first()
     if not user:
         raise HTTPException(status_code=400, detail="Invalid or expired reset link")
     if user.password_reset_expires and user.password_reset_expires < _utcnow():
         raise HTTPException(status_code=400, detail="Reset link expired")
     user.password_hash = hash_password(body.password)
-    user.password_reset_token = None
+    user.password_reset_token_hash = None
     user.password_reset_expires = None
     # Confirming email via successful account recovery is reasonable
     if not user.email_verified:
         user.email_verified = True
-        user.email_verify_token = None
+        user.email_verify_token_hash = None
         user.email_verify_expires = None
     db.commit()
     return MessageResponse(message="Hasło zmienione. Możesz się zalogować.")
