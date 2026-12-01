@@ -44,7 +44,7 @@ exclude = ["^alembic/versions/", "^\\.venv/"]
 
 [[tool.mypy.overrides]]
 # Third-party packages without type information
-module = ["jose.*", "passlib.*", "pgvector.*", "boto3.*", "botocore.*"]
+module = ["pgvector.*", "boto3.*", "botocore.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -52,7 +52,6 @@ pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-ra"
 filterwarnings = [
-    # Emitted by third-party code (pydantic.v1 shim, passlib), not by this project
+    # Emitted by third-party code (pydantic.v1 shim), not by this project
     "ignore::DeprecationWarning:pydantic.v1.*",
-    "ignore::DeprecationWarning:passlib.*",
 ]
