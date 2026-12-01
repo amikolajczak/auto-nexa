@@ -1,6 +1,5 @@
 import hashlib
 import logging
-import struct
 
 import httpx
 import numpy as np
@@ -15,12 +14,9 @@ def _local_embedding(text: str, dims: int) -> list[float]:
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     rng_seed = int.from_bytes(digest[:8], "little") % (2**32 - 1)
     rng = np.random.default_rng(rng_seed)
+    # Reinterpreting raw hash bytes as float32 is NOT safe: some byte patterns are NaN or
+    # inf, which pgvector rejects. The seeded RNG alone already makes the vector deterministic.
     vec = rng.standard_normal(dims).astype(np.float32)
-    # Mix in more hash bytes for slight differentiation
-    for i in range(0, min(len(digest), dims), 4):
-        chunk = digest[i : i + 4]
-        if len(chunk) == 4:
-            vec[i % dims] += struct.unpack("f", chunk)[0] * 0.01
     norm = np.linalg.norm(vec) or 1.0
     return [float(x) for x in vec / norm]
 
