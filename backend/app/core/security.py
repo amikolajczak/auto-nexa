@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -16,6 +18,20 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
+
+
+def new_one_time_token() -> tuple[str, str]:
+    """Return (token for the emailed link, hash to store).
+
+    A fast hash is sufficient here: unlike passwords, the token has 256 bits of entropy, so
+    it cannot be brute-forced from a leaked digest, and a deterministic hash can be indexed.
+    """
+    token = secrets.token_urlsafe(32)
+    return token, hash_one_time_token(token)
+
+
+def hash_one_time_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def create_access_token(subject: str, extra: dict[str, Any] | None = None) -> str:

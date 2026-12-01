@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.security import hash_one_time_token
 from tests.factories import make_user
 
 
@@ -76,6 +77,17 @@ def test_password_reset_with_emailed_token_is_single_use(
     assert second.status_code == 400
     assert _login(client, user.email, "new-password-1") == 200
     assert _login(client, user.email, "password123") == 401
+
+
+def test_one_time_tokens_are_stored_only_as_hashes(client: TestClient, db_session: Session, outbox: Outbox) -> None:
+    user = make_user(db_session)
+
+    client.post("/api/auth/forgot-password", json={"email": user.email})
+    db_session.refresh(user)
+
+    token = outbox.last_token()
+    assert user.password_reset_token_hash == hash_one_time_token(token)
+    assert token not in user.password_reset_token_hash
 
 
 def test_registration_requires_verification_outside_demo_mode(
