@@ -131,6 +131,10 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 
+# Database tests: dedicated empty database (run once), then point the tests at it
+docker compose exec db createdb -U autocopilot autocopilot_test
+$env:TEST_DATABASE_URL="postgresql+psycopg://autocopilot:autocopilot@localhost:5432/autocopilot_test"
+
 pytest -q
 python -m eval.run
 # Live Claude:
