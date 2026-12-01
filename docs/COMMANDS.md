@@ -129,7 +129,7 @@ curl -X POST http://localhost:8000/api/admin/reindex
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 pytest -q
 python -m eval.run

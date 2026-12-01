@@ -1,0 +1,53 @@
+[project]
+name = "auto-nexa-api"
+version = "1.0.0"
+description = "Auto Nexa marketplace API with a LangGraph copilot"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = [".venv", "alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "C4",  # flake8-comprehensions
+    "RUF", # ruff-specific
+]
+ignore = [
+    "B008", # FastAPI dependency injection uses calls in argument defaults (Depends, Query)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts", "eval"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+exclude = ["^alembic/versions/", "^\\.venv/"]
+
+[[tool.mypy.overrides]]
+# Third-party packages without type information
+module = ["jose.*", "passlib.*", "pgvector.*", "boto3.*", "botocore.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    # Emitted by third-party code (pydantic.v1 shim, passlib), not by this project
+    "ignore::DeprecationWarning:pydantic.v1.*",
+    "ignore::DeprecationWarning:passlib.*",
+]
