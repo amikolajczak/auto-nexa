@@ -211,7 +211,7 @@ def presign_image(
         raise HTTPException(status_code=403, detail="Not your listing")
     if len(listing.images) >= settings.max_images_per_listing:
         raise HTTPException(status_code=400, detail="Image limit reached")
-    key = storage.build_object_key(listing_id, body.filename)
+    key = storage.build_object_key(listing_id, body.content_type)
     try:
         upload_url = storage.presign_put(key, body.content_type)
     except NotImplementedError as exc:
@@ -273,7 +273,7 @@ async def upload_image_multipart(
     data = await file.read()
     if len(data) > settings.max_image_bytes:
         raise HTTPException(status_code=400, detail="File too large")
-    key = storage.build_object_key(listing_id, file.filename or "photo.jpg")
+    key = storage.build_object_key(listing_id, content_type)
     storage.put_bytes(key, data, content_type)
     listing_service.add_image(db, listing, object_key=key, content_type=content_type, is_primary=False)
     listing = listing_service.get_listing(db, listing_id)

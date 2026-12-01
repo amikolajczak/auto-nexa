@@ -143,7 +143,6 @@ class ListingListResponse(BaseModel):
 
 class PresignRequest(BaseModel):
     content_type: str
-    filename: str = "photo.jpg"
 
 
 class PresignResponse(BaseModel):
