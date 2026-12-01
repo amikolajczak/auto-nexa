@@ -103,7 +103,7 @@ The frontend always receives a URL string.
 
 ```bash
 cd backend
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 pytest -q
 python -m eval.run
 # EVAL_LIVE=1 python -m eval.run   # live Claude when key is set
