@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.llm.claude_client import _stub_response, claude_json  # noqa: E402
+from app.llm.claude_client import claude_json, stub_response  # noqa: E402
 
 
 def load_json(name: str):
@@ -29,7 +29,7 @@ def score_sell(case: dict, live: bool) -> bool:
         draft = raw.get("listing_draft") or raw
         intent = raw.get("intent", "sell_listing")
     else:
-        raw = _stub_response(msg)
+        raw = stub_response(msg)
         draft = raw.get("listing_draft") or {}
         intent = raw.get("intent")
     if intent != expected.get("intent", "sell_listing"):
@@ -52,7 +52,7 @@ def score_buy(case: dict, live: bool) -> bool:
         filters = raw.get("filters") or {}
         intent = raw.get("intent")
     else:
-        raw = _stub_response(msg)
+        raw = stub_response(msg)
         filters = raw.get("filters") or {}
         intent = raw.get("intent")
     if intent != expected.get("intent", "buy_search"):

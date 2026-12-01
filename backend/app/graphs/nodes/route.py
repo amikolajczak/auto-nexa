@@ -9,7 +9,7 @@ from app.catalog.resolve import (
 )
 from app.graphs.i18n_msgs import field_label, language_instruction, msg
 from app.graphs.state import CopilotState
-from app.llm.claude_client import claude_json
+from app.llm.claude_client import claude_json, get_anthropic, stub_response
 from app.schemas.copilot import ListingDraft, SearchFilters
 
 REQUIRED_SELL_FIELDS = [
@@ -74,7 +74,13 @@ def route_intent(state: CopilotState) -> dict[str, Any]:
         '"assistant_message":"string","listing_draft":{...}|null,'
         '"missing_fields":["vin"],"filters":{...}|null}'
     )
-    raw = claude_json(system, user, schema, lang=lang)
+    if get_anthropic() is None:
+        # Offline mode: heuristics must only see what the user wrote. The prompt above embeds
+        # the catalog hint (every make and fuel), which the keyword matching would pick up.
+        prior_user_turns = "\n".join(m.content for m in conversation[-6:] if m.role == "user")
+        raw = stub_response(state["message"], lang=lang, context=prior_user_turns)
+    else:
+        raw = claude_json(system, user, schema, lang=lang)
     return {"raw": raw, "intent": raw.get("intent", "other")}
 
 
