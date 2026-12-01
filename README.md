@@ -104,10 +104,17 @@ The frontend always receives a URL string.
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-pytest -q
+
+# Database tests need a dedicated, empty database (seed data would skew assertions)
+docker compose exec db createdb -U autocopilot autocopilot_test
+export TEST_DATABASE_URL=postgresql+psycopg://autocopilot:autocopilot@localhost:5432/autocopilot_test
+
+pytest -q        # without TEST_DATABASE_URL, database tests are skipped
 python -m eval.run
 # EVAL_LIVE=1 python -m eval.run   # live Claude when key is set
 ```
+
+Why tests use a real Postgres: [ADR 0002](docs/decisions/0002-test-against-real-postgres.md).
 
 ---
 

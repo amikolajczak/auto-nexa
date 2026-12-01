@@ -30,6 +30,8 @@ allowed-confusables = ["’"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "scripts", "eval"]
+# backend/alembic/ holds migrations; the import name refers to the library
+known-third-party = ["alembic"]
 
 [tool.mypy]
 python_version = "3.12"
