@@ -5,7 +5,8 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Known placeholder values shipped in code and .env.example; never acceptable in production.
-_PLACEHOLDER_SECRETS = {"dev-secret-change-me", "change-me-to-a-long-random-string"}
+_DEV_SECRET = "dev-only-insecure-secret-change-me"  # >= 32 bytes so HS256 does not warn in development
+_PLACEHOLDER_SECRETS = {_DEV_SECRET, "dev-secret-change-me", "change-me-to-a-long-random-string"}
 _MIN_SECRET_LENGTH = 32
 
 
@@ -21,7 +22,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "production"] = "development"
     # When true: registration auto-verifies email (no confirmation required)
     demo_mode: bool = True
-    secret_key: str = "dev-secret-change-me"
+    secret_key: str = _DEV_SECRET
     access_token_expire_minutes: int = 1440
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173," "http://localhost:3000,http://127.0.0.1:3000"
 

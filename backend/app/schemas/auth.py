@@ -1,4 +1,18 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.core.security import BCRYPT_MAX_PASSWORD_BYTES
+
+
+def _fits_bcrypt(value: str) -> str:
+    if len(value.encode("utf-8")) > BCRYPT_MAX_PASSWORD_BYTES:
+        raise ValueError(f"Hasło może mieć najwyżej {BCRYPT_MAX_PASSWORD_BYTES} bajty")
+    return value
+
+
+# Length in characters is checked by Field; bcrypt's limit is in UTF-8 bytes.
+NewPassword = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(_fits_bcrypt)]
 
 
 class RegisterRequest(BaseModel):
@@ -6,7 +20,7 @@ class RegisterRequest(BaseModel):
     last_name: str = Field(min_length=1, max_length=100)
     email: EmailStr
     phone: str = Field(min_length=7, max_length=32)
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     password_confirm: str = Field(min_length=8, max_length=128)
 
     @field_validator("phone")
@@ -50,7 +64,7 @@ class ForgotPasswordRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=16, max_length=128)
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     password_confirm: str = Field(min_length=8, max_length=128)
 
     @model_validator(mode="after")
