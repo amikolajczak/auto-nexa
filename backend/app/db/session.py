@@ -11,7 +11,8 @@ class Base(DeclarativeBase):
 
 
 settings = get_settings()
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+# connect_timeout bounds how long a request (or the readiness probe) waits for an unreachable database.
+engine = create_engine(settings.database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

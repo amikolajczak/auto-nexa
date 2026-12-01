@@ -6,7 +6,8 @@
 |------|-----|
 | Frontend | http://localhost:5173 |
 | API (Swagger) | http://localhost:8000/docs |
-| API health | http://localhost:8000/health |
+| API liveness | http://localhost:8000/health/live |
+| API readiness | http://localhost:8000/health/ready |
 | Media (local storage) | http://localhost:8000/api/media/... |
 | ReDoc | http://localhost:8000/redoc |
 
@@ -102,7 +103,7 @@ docker compose --profile s3 up --build
 
 ```powershell
 # Health
-curl http://localhost:8000/health
+curl http://localhost:8000/health/ready
 
 # Listings
 curl "http://localhost:8000/api/listings?page=1&page_size=5"
