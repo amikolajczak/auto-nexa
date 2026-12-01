@@ -1,4 +1,5 @@
 """Generate CV-scale vehicle_catalog.json (top PL makes / popular models)."""
+
 from __future__ import annotations
 
 import json
@@ -29,7 +30,10 @@ CATALOG: list[dict] = [
     {
         "name": "Toyota",
         "models": [
-            {"name": "Corolla", "generations": ["E120 (2001-2007)", "E150 (2006-2013)", "E180 (2012-2019)", "E210 (2018-)"]},
+            {
+                "name": "Corolla",
+                "generations": ["E120 (2001-2007)", "E150 (2006-2013)", "E180 (2012-2019)", "E210 (2018-)"],
+            },
             {"name": "Yaris", "generations": ["XP90 (2005-2011)", "XP130 (2011-2020)", "XP210 (2020-)"]},
             {"name": "RAV4", "generations": ["XA30 (2005-2012)", "XA40 (2012-2018)", "XA50 (2018-)"]},
             {"name": "Auris", "generations": ["E150 (2006-2012)", "E180 (2012-2018)"]},

@@ -11,10 +11,7 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     secret_key: str = "dev-secret-change-me"
     access_token_expire_minutes: int = 1440
-    cors_origins: str = (
-        "http://localhost:5173,http://127.0.0.1:5173,"
-        "http://localhost:3000,http://127.0.0.1:3000"
-    )
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173," "http://localhost:3000,http://127.0.0.1:3000"
 
     database_url: str = "postgresql+psycopg://autocopilot:autocopilot@localhost:5432/autocopilot"
     redis_url: str = "redis://localhost:6379/0"

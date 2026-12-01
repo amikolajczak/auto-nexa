@@ -12,7 +12,6 @@ from app.graphs.state import CopilotState
 from app.llm.claude_client import claude_json
 from app.schemas.copilot import ListingDraft, SearchFilters
 
-
 REQUIRED_SELL_FIELDS = [
     "make",
     "model",
