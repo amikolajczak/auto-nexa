@@ -341,13 +341,9 @@ EQUIPMENT_CATEGORIES: list[dict] = [
     },
 ]
 
-EQUIPMENT_OPTIONS: list[str] = [
-    value for cat in EQUIPMENT_CATEGORIES for value, _label in cat["options"]
-]
+EQUIPMENT_OPTIONS: list[str] = [value for cat in EQUIPMENT_CATEGORIES for value, _label in cat["options"]]
 
-EQUIPMENT_LABELS: dict[str, str] = {
-    value: label for cat in EQUIPMENT_CATEGORIES for value, label in cat["options"]
-}
+EQUIPMENT_LABELS: dict[str, str] = {value: label for cat in EQUIPMENT_CATEGORIES for value, label in cat["options"]}
 
 # Old flat keys → new catalog values (seed / existing listings).
 EQUIPMENT_LEGACY_MAP: dict[str, str] = {

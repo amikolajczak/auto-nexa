@@ -1,4 +1,5 @@
 """Rewrite catalog.equip* / catalog.equipCat* keys in frontend i18n from EQUIPMENT_CATEGORIES."""
+
 from __future__ import annotations
 
 import re
@@ -189,11 +190,7 @@ def build_block(lang: str) -> str:
 def patch_file(path: Path, lang: str) -> None:
     text = path.read_text(encoding="utf-8")
     block = build_block(lang)
-    pattern = re.compile(
-        r'  "catalog\.equipCat\.[^"]+":[\s\S]*?"catalog\.equip\.[^"]+":[^\n]+,?\n(?:  "catalog\.equip\.[^"]+":[^\n]+,?\n)*',
-        re.M,
-    )
-    # Simpler: from first equipCat to last equip. before next non-equip or end
+    # Replace the block from the first equipCat line to the last equip line
     start = text.find('"catalog.equipCat.')
     if start < 0:
         raise SystemExit(f"no equipCat in {path}")

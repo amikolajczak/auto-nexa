@@ -22,8 +22,11 @@ select = [
     "RUF", # ruff-specific
 ]
 ignore = [
-    "B008", # FastAPI dependency injection uses calls in argument defaults (Depends, Query)
+    "B008",  # FastAPI dependency injection uses calls in argument defaults (Depends, Query)
+    "UP038", # deprecated upstream: isinstance with X | Y is slower than with a tuple
 ]
+# Typographic apostrophe is intentional in user-facing copy
+allowed-confusables = ["’"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "scripts", "eval"]

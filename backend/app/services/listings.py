@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from decimal import Decimal
 
@@ -8,6 +9,8 @@ from app.catalog.constants import EQUIPMENT_LEGACY_MAP, normalize_equipment
 from app.models.listing import Listing, ListingImage
 from app.schemas.listing import ListingCreate, ListingUpdate
 from app.services.storage import StorageService
+
+logger = logging.getLogger(__name__)
 
 # Allowed public list sort keys: "{field}_{asc|desc}"
 _SORT_COLUMNS = {
@@ -260,7 +263,9 @@ def delete_image(db: Session, listing: Listing, image_id: int, storage: StorageS
     try:
         storage.delete_object(image.object_key)
     except Exception:
-        pass
+        # The DB row is the source of truth; an orphaned object is cleaned up later
+        # rather than blocking the user's delete.
+        logger.warning("image_object_delete_failed key=%s", image.object_key, exc_info=True)
     db.delete(image)
     db.commit()
     listing = get_listing(db, listing.id)  # type: ignore[assignment]

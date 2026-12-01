@@ -111,7 +111,7 @@ def claude_text(
             system=system,
             messages=[{"role": "user", "content": user}],
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception('"claude_api_error","error":%r', exc)
         from app.graphs.i18n_msgs import msg
 
@@ -147,7 +147,7 @@ def claude_json(
             system=system,
             messages=[{"role": "user", "content": prompt}],
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception('"claude_api_error","error":%r', exc)
         from app.graphs.i18n_msgs import msg
 
@@ -194,7 +194,15 @@ def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
     if any(w in lower for w in ("sprzedam", "sprzedać", "selling", "sell ")):
         from app.catalog.resolve import infer_make_model_from_text, normalize_draft_dict
 
-        draft: dict[str, Any] = {"make": None, "model": None, "year": None, "mileage": None, "fuel": None, "price": None, "vin": None}
+        draft: dict[str, Any] = {
+            "make": None,
+            "model": None,
+            "year": None,
+            "mileage": None,
+            "fuel": None,
+            "price": None,
+            "vin": None,
+        }
         draft.update(infer_make_model_from_text(user, draft))
         draft = normalize_draft_dict(draft)
         if "diesel" in lower or "olej" in lower:
@@ -226,7 +234,11 @@ def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
             if unit in ("tys", "k"):
                 val *= 1000
             draft["price"] = val
-        missing = [k for k, v in draft.items() if v is None and k in ("make", "model", "year", "mileage", "fuel", "price", "vin")]
+        missing = [
+            k
+            for k, v in draft.items()
+            if v is None and k in ("make", "model", "year", "mileage", "fuel", "price", "vin")
+        ]
         assistant = (
             msg(lang, "sell_stub_missing", fields=format_field_list(lang, missing))
             if missing

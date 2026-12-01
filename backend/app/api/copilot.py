@@ -48,7 +48,7 @@ def copilot_turn(
                 "lang": body.lang or "pl",
             },
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("copilot_turn_failed: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,

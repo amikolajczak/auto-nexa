@@ -157,7 +157,7 @@ class S3StorageService(StorageService):
                 except ClientError as exc:
                     logger.warning('"bucket_policy_skipped","error":"%s"', exc)
                 return
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 last_error = exc
                 logger.warning('"minio_wait","attempt":%s,"error":"%s"', attempt, exc)
                 time.sleep(2)
