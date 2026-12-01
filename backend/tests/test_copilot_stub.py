@@ -1,6 +1,6 @@
 from app.graphs.i18n_msgs import field_label, msg
 from app.graphs.nodes.route import REQUIRED_SELL_FIELDS, compute_missing, emit_sell, merge_draft
-from app.llm.claude_client import _stub_response
+from app.llm.claude_client import stub_response
 from app.schemas.copilot import ListingDraft
 
 
@@ -38,7 +38,7 @@ def _full_sell_payload(**overrides):
 
 
 def test_stub_sell_extracts_fields():
-    raw = _stub_response("Sprzedam Seat Altea 2012, 180 tys km, diesel, 19 tys")
+    raw = stub_response("Sprzedam Seat Altea 2012, 180 tys km, diesel, 19 tys")
     assert raw["intent"] == "sell_listing"
     draft = raw["listing_draft"]
     assert draft["make"] == "Seat"
@@ -50,7 +50,7 @@ def test_stub_sell_extracts_fields():
 
 
 def test_stub_buy_filters():
-    raw = _stub_response("Kupię do 100 tys od 2020 benzyna")
+    raw = stub_response("Kupię do 100 tys od 2020 benzyna")
     assert raw["intent"] == "buy_search"
     assert raw["filters"]["year_min"] == 2020
     assert raw["filters"]["price_max"] == 100000

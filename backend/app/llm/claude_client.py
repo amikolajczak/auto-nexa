@@ -134,7 +134,7 @@ def claude_json(
     settings = get_settings()
     if client is None:
         logger.warning('"claude_stub","reason":"missing_api_key"')
-        return _stub_response(user, lang=lang)
+        return stub_response(user, lang=lang)
 
     prompt = user
     if schema_hint:
@@ -175,7 +175,7 @@ def claude_json(
     logger.warning('"claude_json_fallback","preview":%r', text[:200])
     face = user_facing_text(text) or text.strip()
     if not face:
-        face = _stub_response(user, lang=lang)["assistant_message"]
+        face = stub_response(user, lang=lang)["assistant_message"]
     return {
         "intent": "other",
         "assistant_message": face,
@@ -187,11 +187,46 @@ def claude_json(
     }
 
 
-def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
+_SELL_KEYWORDS = ("sprzedam", "sprzedać", "selling", "sell ")
+_BUY_KEYWORDS = ("kupię", "kupic", "buy", "szukam", "looking for")
+_RAG_KEYWORDS = (
+    "regulamin",
+    "faq",
+    "jak wystawi",
+    "dokument",
+    "polityk",
+    "ile mam czasu",
+    "how long",
+    "policy",
+    "how do i list",
+)
+
+
+def _detect_intent(text: str) -> str | None:
+    lower = text.lower()
+    if any(w in lower for w in _SELL_KEYWORDS):
+        return "sell_listing"
+    if any(w in lower for w in _BUY_KEYWORDS):
+        return "buy_search"
+    if any(w in lower for w in _RAG_KEYWORDS):
+        return "knowledge_rag"
+    return None
+
+
+def stub_response(user: str, lang: str = "pl", *, context: str = "") -> dict[str, Any]:
+    """Keyword heuristics used when no Anthropic key is configured.
+
+    `user` must be the user's own message, never the full LLM prompt: the prompt embeds the
+    catalog hint (every make and fuel type), which would match the keywords below.
+    `context` (earlier user messages) is used only to keep the intent of an ongoing
+    conversation, e.g. a bare "Leon" answering a sell question. Fields are extracted from
+    `user` alone so they cannot leak from earlier turns.
+    """
     from app.graphs.i18n_msgs import format_field_list, msg
 
     lower = user.lower()
-    if any(w in lower for w in ("sprzedam", "sprzedać", "selling", "sell ")):
+    intent = _detect_intent(user) or _detect_intent(context)
+    if intent == "sell_listing":
         from app.catalog.resolve import infer_make_model_from_text, normalize_draft_dict
 
         draft: dict[str, Any] = {
@@ -252,7 +287,7 @@ def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
             "filters": None,
             "sources": [],
         }
-    if any(w in lower for w in ("kupię", "kupic", "buy", "szukam", "looking for")):
+    if intent == "buy_search":
         filters: dict[str, Any] = {}
         import re
 
@@ -263,7 +298,7 @@ def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
         ym = re.search(r"(?:od|from)\s+(20\d{2})", lower)
         if ym:
             filters["year_min"] = int(ym.group(1))
-        pm = re.search(r"(?:do|under|max)\s+(\d[\d\s]*)\s*(tys|k)?", lower)
+        pm = re.search(r"\b(?:do|under|max|up to|below)\s+(\d[\d\s]*)\s*(tys|k)?", lower)
         if pm:
             val = int(pm.group(1).replace(" ", ""))
             if pm.group(2):
@@ -277,20 +312,7 @@ def _stub_response(user: str, lang: str = "pl") -> dict[str, Any]:
             "filters": filters,
             "sources": [],
         }
-    if any(
-        w in lower
-        for w in (
-            "regulamin",
-            "faq",
-            "jak wystawi",
-            "dokument",
-            "polityk",
-            "ile mam czasu",
-            "how long",
-            "policy",
-            "how do i list",
-        )
-    ):
+    if intent == "knowledge_rag":
         return {
             "intent": "knowledge_rag",
             "assistant_message": msg(lang, "rag_searching"),
