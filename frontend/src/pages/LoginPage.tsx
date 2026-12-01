@@ -16,13 +16,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("demo12345");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [devLink, setDevLink] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setInfo(null);
-    setDevLink(null);
     try {
       await login(email, password);
       navigate(next.startsWith("/") ? next : "/");
@@ -40,7 +38,6 @@ export default function LoginPage() {
     try {
       const res = await api.resendVerification(email);
       setInfo(res.message);
-      if (res.action_url) setDevLink(res.action_url);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -72,13 +69,6 @@ export default function LoginPage() {
       />
       {error && <p className="break-all text-sm text-red-600">{error}</p>}
       {info && <p className="text-sm text-slate-700">{info}</p>}
-      {devLink && (
-        <p className="text-sm">
-          <a href={devLink} className="font-medium text-accent hover:underline">
-            {t("auth.devVerifyLink")}
-          </a>
-        </p>
-      )}
       <button type="submit" className="w-full rounded-xl bg-accent py-2 font-medium text-white">
         {t("auth.loginSubmit")}
       </button>

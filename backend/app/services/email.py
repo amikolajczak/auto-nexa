@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import smtplib
 from email.message import EmailMessage
@@ -14,12 +15,9 @@ logger = logging.getLogger(__name__)
 def send_email(*, to: str, subject: str, body: str) -> None:
     settings = get_settings()
     if not settings.smtp_host:
-        logger.info(
-            "email_console to=%s subject=%s\n%s",
-            to,
-            subject,
-            body,
-        )
+        # Development delivery channel: one-time links are read from the API log
+        # (`docker compose logs api | grep email_console`), never returned over HTTP.
+        logger.info('"email_console","to":"%s","subject":%s,"body":%s', to, json.dumps(subject), json.dumps(body))
         return
 
     msg = EmailMessage()
@@ -34,7 +32,7 @@ def send_email(*, to: str, subject: str, body: str) -> None:
         if settings.smtp_user:
             smtp.login(settings.smtp_user, settings.smtp_password)
         smtp.send_message(msg)
-    logger.info("email_sent to=%s subject=%s", to, subject)
+    logger.info('"email_sent","to":"%s","subject":%s', to, json.dumps(subject))
 
 
 def send_verification_email(*, to: str, first_name: str, verify_url: str) -> None:

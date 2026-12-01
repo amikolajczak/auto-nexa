@@ -8,7 +8,7 @@ export default function ForgotPasswordPage() {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ message: string; action_url?: string | null } | null>(null);
+  const [result, setResult] = useState<{ message: string } | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,16 +37,7 @@ export default function ForgotPasswordPage() {
         required
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {result && (
-        <div className="space-y-2 text-sm text-slate-700">
-          <p>{result.message}</p>
-          {result.action_url && (
-            <a href={result.action_url} className="font-medium text-accent hover:underline">
-              {t("auth.devResetLink")}
-            </a>
-          )}
-        </div>
-      )}
+      {result && <p className="text-sm text-slate-700">{result.message}</p>}
       <button type="submit" className="w-full rounded-xl bg-accent py-2 font-medium text-white">
         {t("auth.forgotSubmit")}
       </button>
