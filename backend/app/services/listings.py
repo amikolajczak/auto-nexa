@@ -265,7 +265,7 @@ def delete_image(db: Session, listing: Listing, image_id: int, storage: StorageS
     except Exception:
         # The DB row is the source of truth; an orphaned object is cleaned up later
         # rather than blocking the user's delete.
-        logger.warning("image_object_delete_failed key=%s", image.object_key, exc_info=True)
+        logger.warning('"image_object_delete_failed","key":"%s"', image.object_key, exc_info=True)
     db.delete(image)
     db.commit()
     refreshed = get_listing(db, listing.id)
