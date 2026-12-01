@@ -1,3 +1,4 @@
+import json
 import logging
 import mimetypes
 import uuid
@@ -7,6 +8,13 @@ from pathlib import Path
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
+
+# Extensions are derived from the validated content type, never from the client's filename.
+_EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+
+class InvalidObjectKey(ValueError):
+    """The key would resolve outside the storage root."""
 
 
 class StorageService:
@@ -19,9 +27,9 @@ class StorageService:
     def ensure_bucket(self) -> None:
         raise NotImplementedError
 
-    def build_object_key(self, listing_id: int, filename: str) -> str:
-        safe = filename.replace(" ", "_")
-        return f"listings/{listing_id}/{uuid.uuid4().hex}_{safe}"
+    def build_object_key(self, listing_id: int, content_type: str) -> str:
+        """Server-generated key: no client-controlled path segments or filenames."""
+        return f"listings/{listing_id}/{uuid.uuid4().hex}{_EXTENSIONS.get(content_type, '')}"
 
     def presign_put(self, object_key: str, content_type: str) -> str:
         raise NotImplementedError
@@ -43,9 +51,9 @@ class StorageService:
 
 
 class LocalStorageService(StorageService):
-    def __init__(self) -> None:
+    def __init__(self, root: Path | None = None) -> None:
         self.settings = get_settings()
-        self.root = Path(self.settings.local_storage_dir)
+        self.root = (root or Path(self.settings.local_storage_dir)).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
     def ensure_bucket(self) -> None:
@@ -54,12 +62,19 @@ class LocalStorageService(StorageService):
 
     def _path(self, object_key: str) -> Path:
         path = (self.root / object_key).resolve()
-        if not str(path).startswith(str(self.root.resolve())):
-            raise ValueError("Invalid object key")
+        # Path-aware containment check. A string prefix check would accept siblings such as
+        # /data/uploads_old for a root of /data/uploads.
+        if not path.is_relative_to(self.root):
+            raise InvalidObjectKey(object_key)
         return path
 
     def resolve_local_path(self, object_key: str) -> Path | None:
-        path = self._path(object_key)
+        """Existing file for the key, or None if it is missing or outside the storage root."""
+        try:
+            path = self._path(object_key)
+        except InvalidObjectKey:
+            logger.warning('"invalid_object_key","key":%s', json.dumps(object_key))
+            return None
         return path if path.is_file() else None
 
     def public_url(self, object_key: str) -> str:

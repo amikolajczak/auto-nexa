@@ -69,7 +69,7 @@ def main() -> None:
             for idx, path in enumerate(files[:5]):
                 data = path.read_bytes()
                 ctype = "image/jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
-                key = storage.build_object_key(listing.id, f"{path.stem}{path.suffix}")
+                key = storage.build_object_key(listing.id, ctype)
                 storage.put_bytes(key, data, ctype)
                 db.add(
                     ListingImage(
