@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, String, func
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -16,6 +17,8 @@ class User(Base):
     last_name: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     phone: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Grants access to operational endpoints (/api/admin/*). Set via `python -m scripts.grant_admin`.
+    is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=sa_false())
     email_verify_token: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     email_verify_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     password_reset_token: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)

@@ -122,8 +122,9 @@ curl -X POST http://localhost:8000/api/copilot/turn `
   -H "Content-Type: application/json" `
   -d "{\"message\":\"Looking to buy petrol, up to 100k, from 2020\",\"conversation\":[],\"lang\":\"en\"}"
 
-# Reindex RAG
-curl -X POST http://localhost:8000/api/admin/reindex
+# Reindex RAG (admin only). Grant the role once, then use that user's token:
+docker compose exec api python -m scripts.grant_admin demo@example.com
+curl -X POST http://localhost:8000/api/admin/reindex -H "Authorization: Bearer <token>"
 ```
 
 ---

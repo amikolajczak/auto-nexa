@@ -129,7 +129,7 @@ Why tests use a real Postgres: [ADR 0002](docs/decisions/0002-test-against-real-
 | POST | `/api/listings/{id}/images` | multipart upload |
 | POST | `/api/listings/{id}/images/presign` | presigned PUT (S3) |
 | POST | `/api/copilot/turn` | LangGraph turn |
-| POST | `/api/admin/reindex` | RAG ingest |
+| POST | `/api/admin/reindex` | RAG ingest (admin only) |
 | GET | `/health/live` | liveness (process up) |
 | GET | `/health/ready` | readiness: db / storage / redis, 503 if any fails |
 
