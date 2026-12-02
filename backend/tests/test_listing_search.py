@@ -56,3 +56,23 @@ def test_filters_can_use_their_indexes(db_session: Session, where: str, index: s
     plan = "\n".join(db_session.execute(text(f"EXPLAIN SELECT id FROM listings WHERE {where}")).scalars())
 
     assert index in plan
+
+
+def test_equipment_filter_requires_every_item(client: TestClient, db_session: Session) -> None:
+    owner = make_user(db_session)
+    make_listing(db_session, owner, title="Full", equipment=["abs", "bluetooth"])
+    make_listing(db_session, owner, title="Basic", equipment=["abs"])
+
+    assert _titles(client, equipment=["abs", "bluetooth"]) == ["Full"]
+    assert _titles(client, equipment=["abs"]) == ["Basic", "Full"]
+
+
+def test_filter_values_outside_the_domain_are_rejected(client: TestClient) -> None:
+    assert client.get("/api/listings", params={"fuel": "coal"}).status_code == 422
+
+
+def test_openapi_documents_each_filter_as_a_query_parameter(client: TestClient) -> None:
+    operation = client.get("/openapi.json").json()["paths"]["/api/listings"]["get"]
+    names = {parameter["name"] for parameter in operation["parameters"]}
+
+    assert {"make", "year_min", "price_max", "equipment", "page", "page_size", "sort"} <= names
