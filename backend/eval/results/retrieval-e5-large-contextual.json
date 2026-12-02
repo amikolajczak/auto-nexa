@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-02T12:38:13+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "intfloat/multilingual-e5-large",
+    "dims": 1024
+  },
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.825,
+      "recall_at_k": 0.975,
+      "mrr": 0.8862500000000001,
+      "failures": [
+        "buyer-contact-pl"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.65,
+      "recall_at_k": 0.975,
+      "mrr": 0.7808333333333333,
+      "failures": [
+        "buyer-contact-pl"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 133.0,
+    "p95": 166.7
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.071,
+      "median": 0.151,
+      "max": 0.227
+    },
+    "out-of-scope": {
+      "min": 0.198,
+      "median": 0.213,
+      "max": 0.26
+    }
+  }
+}
