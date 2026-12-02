@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ListingDraft, SearchFilters } from "../api/client";
-import { useI18n } from "../i18n";
+import { useI18n, type Lang } from "../i18n";
 
 export type ChatMsg = {
   role: "user" | "assistant";
@@ -8,6 +8,8 @@ export type ChatMsg = {
   /** Temporary “thinking” row — not sent in conversation history. */
   pending?: boolean;
   sources?: { document_id: number; title: string; heading?: string | null; excerpt: string }[];
+  /** Language the answer was given in, when it follows the question rather than the UI. */
+  answerLanguage?: Lang;
 };
 
 const emptyDraft: ListingDraft = {

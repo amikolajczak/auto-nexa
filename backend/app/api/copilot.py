@@ -97,5 +97,6 @@ def copilot_turn(
         filters=filters,
         missing_fields=list(result.get("missing_fields") or []),
         sources=parsed_sources,
+        answer_language=result.get("answer_language"),
         latency_ms=latency_ms,
     )

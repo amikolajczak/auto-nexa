@@ -33,7 +33,7 @@ function ThinkingSpinner({ light = false }: { light?: boolean }) {
 }
 
 export default function CopilotPanel({ open, onOpenChange }: Props) {
-  const { t, lang } = useI18n();
+  const { t, lang, setLang } = useI18n();
   const { token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -90,7 +90,12 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
 
       setMessages((m) => [
         ...m.filter((x) => !x.pending),
-        { role: "assistant", content: res.assistant_message, sources: res.sources },
+        {
+          role: "assistant",
+          content: res.assistant_message,
+          sources: res.sources,
+          answerLanguage: res.answer_language ?? undefined,
+        },
       ]);
 
       if (res.intent === "sell_listing") {
@@ -208,6 +213,19 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
                       </li>
                     ))}
                   </ul>
+                )}
+                {m.answerLanguage && m.answerLanguage !== lang && (
+                  // The answer followed the question's language; offer, never force, a UI switch (ADR 0005).
+                  <p className="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-600">
+                    {t(`copilot.answeredIn.${m.answerLanguage}`)}{" "}
+                    <button
+                      type="button"
+                      onClick={() => setLang(m.answerLanguage!)}
+                      className="font-medium text-accent underline"
+                    >
+                      {t(`copilot.switchTo.${m.answerLanguage}`)}
+                    </button>
+                  </p>
                 )}
               </div>
             ))}
