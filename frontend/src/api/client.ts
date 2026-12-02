@@ -48,6 +48,7 @@ export type Listing = {
   description: string;
   status: string;
   created_at: string;
+  updated_at: string;
   images: ListingImage[];
 };
 

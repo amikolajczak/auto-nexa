@@ -338,5 +338,6 @@ def serialize_listing(listing: Listing, storage: StorageService) -> dict:
         "description": listing.description,
         "status": listing.status,
         "created_at": listing.created_at,
+        "updated_at": listing.updated_at,
         "images": images,
     }

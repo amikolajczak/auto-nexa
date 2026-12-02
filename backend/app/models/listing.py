@@ -1,7 +1,7 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -11,6 +11,16 @@ from app.domain.enums import ListingStatus
 
 class Listing(Base):
     __tablename__ = "listings"
+    __table_args__ = (
+        # Mirrors migration 014: the public feed (active, newest first). CHECK constraints live
+        # in migration 013 only and are verified against the enums by tests.
+        Index(
+            "ix_listings_active_feed",
+            text("created_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("status = 'active'"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -55,6 +65,11 @@ class Listing(Base):
         String(20), nullable=False, default=ListingStatus.ACTIVE, server_default=ListingStatus.ACTIVE.value, index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # Python-side on update: now() would be the transaction start, identical to created_at when
+    # a listing is created and edited in one transaction.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=lambda: datetime.now(UTC)
+    )
 
     owner = relationship("User", back_populates="listings")
     images = relationship(
