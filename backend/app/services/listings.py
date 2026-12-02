@@ -91,11 +91,11 @@ def apply_filters(
     equipment: list[str] | None = None,
 ) -> Select:
     if make:
-        stmt = stmt.where(Listing.make.ilike(make))
+        stmt = stmt.where(func.lower(Listing.make) == make.lower())
     if model:
-        stmt = stmt.where(Listing.model.ilike(f"%{model}%"))
+        stmt = stmt.where(func.lower(Listing.model) == model.lower())
     if generation:
-        stmt = stmt.where(Listing.generation.ilike(f"%{generation}%"))
+        stmt = stmt.where(func.lower(Listing.generation) == generation.lower())
     if year_min is not None:
         stmt = stmt.where(Listing.year >= year_min)
     if year_max is not None:
@@ -105,7 +105,7 @@ def apply_filters(
     if price_max is not None:
         stmt = stmt.where(Listing.price <= price_max)
     if fuel:
-        stmt = stmt.where(Listing.fuel.ilike(fuel))
+        stmt = stmt.where(Listing.fuel == fuel)
     if mileage_min is not None:
         stmt = stmt.where(Listing.mileage >= mileage_min)
     if mileage_max is not None:
@@ -125,17 +125,17 @@ def apply_filters(
     if body_type:
         stmt = stmt.where(Listing.body_type == body_type)
     if vin:
-        stmt = stmt.where(Listing.vin.ilike(f"%{vin}%"))
+        stmt = stmt.where(Listing.vin.icontains(vin, autoescape=True))
     if plate_number:
-        stmt = stmt.where(Listing.plate_number.ilike(f"%{plate_number}%"))
+        stmt = stmt.where(Listing.plate_number.icontains(plate_number, autoescape=True))
     if first_registration_date_min is not None:
         stmt = stmt.where(Listing.first_registration_date >= first_registration_date_min)
     if first_registration_date_max is not None:
         stmt = stmt.where(Listing.first_registration_date <= first_registration_date_max)
     if first_registration_country:
-        stmt = stmt.where(Listing.first_registration_country.ilike(first_registration_country))
+        stmt = stmt.where(func.lower(Listing.first_registration_country) == first_registration_country.lower())
     if current_registration_country:
-        stmt = stmt.where(Listing.current_registration_country.ilike(current_registration_country))
+        stmt = stmt.where(func.lower(Listing.current_registration_country) == current_registration_country.lower())
     if vehicle_condition:
         stmt = stmt.where(Listing.vehicle_condition == vehicle_condition)
     if damage_status:
@@ -147,13 +147,13 @@ def apply_filters(
     if offer_type:
         stmt = stmt.where(Listing.offer_type == offer_type)
     if city:
-        stmt = stmt.where(Listing.city.ilike(f"%{city}%"))
+        stmt = stmt.where(Listing.city.icontains(city, autoescape=True))
     if voivodeship:
         stmt = stmt.where(Listing.voivodeship == voivodeship)
     if title:
-        stmt = stmt.where(Listing.title.ilike(f"%{title}%"))
+        stmt = stmt.where(Listing.title.icontains(title, autoescape=True))
     if color:
-        stmt = stmt.where(Listing.color.ilike(f"%{color}%"))
+        stmt = stmt.where(Listing.color.icontains(color, autoescape=True))
     if seats is not None:
         stmt = stmt.where(Listing.seats == seats)
     if doors is not None:
