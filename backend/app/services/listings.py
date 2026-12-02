@@ -6,6 +6,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.catalog.constants import EQUIPMENT_LEGACY_MAP, normalize_equipment
+from app.domain.enums import ListingStatus
 from app.models.listing import Listing, ListingImage
 from app.schemas.listing import ListingCreate, ListingUpdate
 from app.services.storage import StorageService
@@ -47,7 +48,7 @@ def _equipment_aliases(item: str) -> list[str]:
 
 
 def _base_query() -> Select:
-    return select(Listing).options(selectinload(Listing.images)).where(Listing.status == "active")
+    return select(Listing).options(selectinload(Listing.images)).where(Listing.status == ListingStatus.ACTIVE)
 
 
 def apply_filters(
@@ -172,7 +173,9 @@ def list_listings(
     sort: str | None = None,
     **filters,
 ) -> tuple[list[Listing], int]:
-    count_stmt = apply_filters(select(func.count()).select_from(Listing).where(Listing.status == "active"), **filters)
+    count_stmt = apply_filters(
+        select(func.count()).select_from(Listing).where(Listing.status == ListingStatus.ACTIVE), **filters
+    )
     total = db.scalar(count_stmt) or 0
     stmt = apply_filters(_base_query(), **filters).order_by(*parse_sort(sort))
     stmt = stmt.offset((page - 1) * page_size).limit(page_size)

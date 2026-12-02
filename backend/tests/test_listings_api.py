@@ -1,6 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.domain.enums import BodyType, Fuel, values
 from tests.factories import auth_headers, listing_payload, make_listing, make_user
 
 
@@ -59,3 +61,20 @@ def test_list_filters_and_sorts_active_listings(client: TestClient, db_session: 
     body = res.json()
     assert [item["title"] for item in body["items"]] == ["Cheap diesel", "Mid diesel"]
     assert body["total"] == 2
+
+
+@pytest.mark.parametrize("patch", [{"status": "deleted"}, {"body_type": "spaceship"}, {"fuel": "coal"}])
+def test_update_rejects_values_outside_the_domain(client: TestClient, db_session: Session, patch: dict) -> None:
+    owner = make_user(db_session)
+    listing = make_listing(db_session, owner)
+
+    res = client.patch(f"/api/listings/{listing.id}", json=patch, headers=auth_headers(owner))
+
+    assert res.status_code == 422
+
+
+def test_catalog_options_come_from_domain_enums(client: TestClient) -> None:
+    options = client.get("/api/catalog/options").json()
+
+    assert [item["value"] for item in options["body_types"]] == values(BodyType)
+    assert [item["value"] for item in options["fuels"]] == values(Fuel)

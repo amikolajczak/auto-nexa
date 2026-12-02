@@ -1,8 +1,24 @@
-"""Shared enum values for listings, filters, and catalog options."""
+"""Labels and option lists for listings, filters, and catalog options.
+
+Value sets come from app.domain.enums; this module only adds display labels.
+"""
 
 from __future__ import annotations
 
-FUELS = ["petrol", "diesel", "hybrid", "electric", "lpg", "cng"]
+from app.domain.enums import (
+    BodyType,
+    DamageStatus,
+    Drivetrain,
+    Fuel,
+    OfferType,
+    SellerType,
+    Steering,
+    Transmission,
+    VehicleCondition,
+    values,
+)
+
+FUELS = values(Fuel)
 FUEL_LABELS = {
     "petrol": "Benzyna",
     "diesel": "Diesel",
@@ -12,23 +28,13 @@ FUEL_LABELS = {
     "cng": "CNG",
 }
 
-TRANSMISSIONS = ["manual", "automatic"]
+TRANSMISSIONS = values(Transmission)
 TRANSMISSION_LABELS = {"manual": "Manualna", "automatic": "Automatyczna"}
 
-DRIVETRAINS = ["fwd", "rwd", "awd"]
+DRIVETRAINS = values(Drivetrain)
 DRIVETRAIN_LABELS = {"fwd": "Na przód", "rwd": "Na tył", "awd": "4x4"}
 
-BODY_TYPES = [
-    "sedan",
-    "hatchback",
-    "kombi",
-    "suv",
-    "van",
-    "coupe",
-    "cabriolet",
-    "pickup",
-    "minivan",
-]
+BODY_TYPES = values(BodyType)
 BODY_TYPE_LABELS = {
     "sedan": "Sedan",
     "hatchback": "Hatchback",
@@ -41,19 +47,19 @@ BODY_TYPE_LABELS = {
     "minivan": "Minivan",
 }
 
-VEHICLE_CONDITIONS = ["new", "used"]
+VEHICLE_CONDITIONS = values(VehicleCondition)
 VEHICLE_CONDITION_LABELS = {"new": "Nowy", "used": "Używany"}
 
-DAMAGE_STATUSES = ["undamaged", "damaged"]
+DAMAGE_STATUSES = values(DamageStatus)
 DAMAGE_STATUS_LABELS = {"undamaged": "Nieuszkodzony", "damaged": "Uszkodzony"}
 
-STEERINGS = ["lhd", "rhd"]
+STEERINGS = values(Steering)
 STEERING_LABELS = {"lhd": "Po lewej", "rhd": "Po prawej"}
 
-SELLER_TYPES = ["private", "company"]
+SELLER_TYPES = values(SellerType)
 SELLER_TYPE_LABELS = {"private": "Osoba prywatna", "company": "Firma"}
 
-OFFER_TYPES = ["sale", "leasing"]
+OFFER_TYPES = values(OfferType)
 OFFER_TYPE_LABELS = {"sale": "Sprzedaż", "leasing": "Leasing"}
 
 COUNTRIES = [
