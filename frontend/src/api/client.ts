@@ -147,13 +147,22 @@ export type CatalogOptions = {
   equipment_categories: EquipmentCategory[];
 };
 
+/** A knowledge-base passage the answer cites; `ref` matches the [n] markers in the answer. */
+export type SourceRef = {
+  ref: number;
+  document_id: number;
+  title: string;
+  heading?: string | null;
+  excerpt: string;
+};
+
 export type CopilotResponse = {
   intent: string;
   assistant_message: string;
   listing_draft?: ListingDraft | null;
   filters?: SearchFilters | null;
   missing_fields: string[];
-  sources: { document_id: number; title: string; heading?: string | null; excerpt: string }[];
+  sources: SourceRef[];
   /** Language of a knowledge-base answer; differs from the UI language when the question did. */
   answer_language?: "pl" | "en" | null;
   latency_ms?: number | null;

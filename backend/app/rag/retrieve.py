@@ -121,10 +121,11 @@ def fulltext_search(db: Session, query: str, language: Language, top_k: int) -> 
 
 def chunks_to_sources(rows: list[RetrievedChunk]) -> list[SourceRef]:
     sources: list[SourceRef] = []
-    for chunk in (row.chunk for row in rows):
+    for ref, chunk in enumerate((row.chunk for row in rows), start=1):
         excerpt = chunk.content[:280] + ("…" if len(chunk.content) > 280 else "")
         sources.append(
             SourceRef(
+                ref=ref,
                 document_id=chunk.document_id,
                 title=chunk.document.title if chunk.document else "Document",
                 heading=chunk.heading,

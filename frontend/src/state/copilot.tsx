@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { ListingDraft, SearchFilters } from "../api/client";
+import type { ListingDraft, SearchFilters, SourceRef } from "../api/client";
 import { useI18n, type Lang } from "../i18n";
 
 export type ChatMsg = {
@@ -7,7 +7,7 @@ export type ChatMsg = {
   content: string;
   /** Temporary “thinking” row — not sent in conversation history. */
   pending?: boolean;
-  sources?: { document_id: number; title: string; heading?: string | null; excerpt: string }[];
+  sources?: SourceRef[];
   /** Language the answer was given in, when it follows the question rather than the UI. */
   answerLanguage?: Lang;
 };
