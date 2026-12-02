@@ -5,11 +5,12 @@ from sqlalchemy.orm import Session
 from app.graphs.i18n_msgs import language_instruction, msg
 from app.graphs.state import CopilotState
 from app.llm.claude_client import claude_text, get_anthropic
+from app.rag.languages import as_language
 from app.rag.retrieve import build_context, chunks_to_sources, retrieve_chunks
 
 
 def retrieve_node(state: CopilotState, db: Session) -> dict[str, Any]:
-    rows = retrieve_chunks(db, state["message"], top_k=4)
+    rows = retrieve_chunks(db, state["message"], language=as_language(state.get("lang")), top_k=4)
     sources = chunks_to_sources(rows)
     context = build_context(rows)
     return {"sources": sources, "rag_context": context}

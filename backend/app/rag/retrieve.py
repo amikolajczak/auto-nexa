@@ -1,18 +1,21 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.document import DocumentChunk
+from app.models.document import Document, DocumentChunk
 from app.rag.embeddings import embed_query
+from app.rag.languages import Language
 from app.schemas.copilot import SourceRef
 
 
-def retrieve_chunks(db: Session, query: str, top_k: int = 4) -> list[tuple[DocumentChunk, float]]:
+def retrieve_chunks(db: Session, query: str, language: Language, top_k: int = 4) -> list[tuple[DocumentChunk, float]]:
+    """Nearest chunks among documents in `language`; each language version is a separate corpus."""
     vector = embed_query(query)
     distance = DocumentChunk.embedding.cosine_distance(vector)
     stmt = (
         select(DocumentChunk, distance.label("distance"))
+        .join(Document, Document.id == DocumentChunk.document_id)
         .options(selectinload(DocumentChunk.document))
-        .where(DocumentChunk.embedding.is_not(None))
+        .where(DocumentChunk.embedding.is_not(None), Document.language == language)
         .order_by(distance)
         .limit(top_k)
     )
