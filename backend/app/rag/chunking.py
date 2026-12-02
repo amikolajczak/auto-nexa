@@ -14,6 +14,9 @@ import re
 from dataclasses import dataclass
 
 DEFAULT_MAX_CHARS = 800  # ~200 tokens: well inside e5's 512-token input limit
+# Bump when chunk boundaries or embedding_text() change: part of each document's content
+# hash, so the next reindex re-embeds everything.
+CHUNKER_VERSION = 2
 
 _HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 _PARAGRAPH_BREAK = re.compile(r"\n\s*\n")

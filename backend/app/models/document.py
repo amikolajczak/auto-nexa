@@ -20,6 +20,8 @@ class Document(Base):
     # Relative to KNOWLEDGE_DIR and language-qualified, e.g. "en/terms.md"
     path: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
     language: Mapped[str] = mapped_column(String(2), nullable=False, index=True)
+    # sha256 of file content + chunker version + embedding model; unchanged hash = skip re-embedding.
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
