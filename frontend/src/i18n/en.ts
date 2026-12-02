@@ -270,6 +270,10 @@ const en: Dict = {
   "copilot.thinking": "Copilot is thinking…",
   "copilot.networkError": "Cannot reach the API (localhost:8000). Check Docker is running: docker compose ps",
   "copilot.error": "Copilot error: {{msg}}",
+  "copilot.answeredIn.en": "I answered in English because the question was in English.",
+  "copilot.answeredIn.pl": "I answered in Polish because the question was in Polish.",
+  "copilot.switchTo.en": "Switch the interface to English",
+  "copilot.switchTo.pl": "Switch the interface to Polish",
 
   "equip.placeholder": "Select equipment",
   "equip.clear": "Clear selection",

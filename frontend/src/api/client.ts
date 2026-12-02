@@ -154,6 +154,8 @@ export type CopilotResponse = {
   filters?: SearchFilters | null;
   missing_fields: string[];
   sources: { document_id: number; title: string; heading?: string | null; excerpt: string }[];
+  /** Language of a knowledge-base answer; differs from the UI language when the question did. */
+  answer_language?: "pl" | "en" | null;
   latency_ms?: number | null;
 };
 

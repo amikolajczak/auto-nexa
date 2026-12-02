@@ -44,7 +44,7 @@ exclude = ["^alembic/versions/", "^\\.venv/"]
 
 [[tool.mypy.overrides]]
 # Third-party packages without type information
-module = ["pgvector.*", "boto3.*", "botocore.*"]
+module = ["pgvector.*", "boto3.*", "botocore.*", "py3langid.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

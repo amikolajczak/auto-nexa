@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -136,4 +136,7 @@ class CopilotTurnResponse(BaseModel):
     filters: SearchFilters | None = None
     missing_fields: list[str] = Field(default_factory=list)
     sources: list[SourceRef] = Field(default_factory=list)
+    # Language of a knowledge-base answer (the question's, if detected). When it differs
+    # from the UI language, the client offers to switch the UI (see ADR 0005).
+    answer_language: Literal["pl", "en"] | None = None
     latency_ms: int | None = None

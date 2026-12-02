@@ -50,6 +50,12 @@ Option 3.
   or section exists in one language but not the other. It checks structure, not
   meaning, so translations still need human review.
 - The index holds each document once per language (2× rows); irrelevant at this size.
+- Language detection uses py3langid (4.6 MB, numpy only) with a 0.9 confidence threshold.
+  lingua is more accurate on very short texts, but its wheel is ~170 MB, which is out of
+  proportion for telling two languages apart. Tests pin the behaviour on representative
+  questions, language-neutral inputs ("Audi A4 2015") and other languages.
+- Only knowledge-base answers follow the question's language. Sell and buy replies stay
+  in the UI language, because they drive UI forms and filters labelled in that language.
 - Cross-language questions remain possible (an English question with the Polish UI when
   detection is unsure), so the embedding model still needs to be multilingual; its
   choice is recorded separately.

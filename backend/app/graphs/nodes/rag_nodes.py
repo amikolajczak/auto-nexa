@@ -3,21 +3,22 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.graphs.i18n_msgs import language_instruction, msg
+from app.graphs.nodes.language import answer_language
 from app.graphs.state import CopilotState
 from app.llm.claude_client import claude_text, get_anthropic
-from app.rag.languages import as_language
 from app.rag.retrieve import build_context, chunks_to_sources, retrieve_chunks
 
 
 def retrieve_node(state: CopilotState, db: Session) -> dict[str, Any]:
-    rows = retrieve_chunks(db, state["message"], language=as_language(state.get("lang")), top_k=4)
+    language = answer_language(state)
+    rows = retrieve_chunks(db, state["message"], language=language, top_k=4)
     sources = chunks_to_sources(rows)
     context = build_context(rows)
-    return {"sources": sources, "rag_context": context}
+    return {"sources": sources, "rag_context": context, "answer_language": language}
 
 
 def generate_node(state: CopilotState) -> dict[str, Any]:
-    lang = state.get("lang") or "pl"
+    lang = answer_language(state)
     context = state.get("rag_context") or ""
     if not context.strip():
         return {
@@ -56,7 +57,7 @@ def generate_node(state: CopilotState) -> dict[str, Any]:
 
 
 def validate_citations(state: CopilotState) -> dict[str, Any]:
-    lang = state.get("lang") or "pl"
+    lang = answer_language(state)
     sources = state.get("sources") or []
     message = state.get("assistant_message") or ""
     if not sources:

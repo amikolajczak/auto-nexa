@@ -3,6 +3,7 @@ from typing import Any, Literal
 from langgraph.graph import END, StateGraph
 from sqlalchemy.orm import Session
 
+from app.graphs.nodes.language import detect_language, emit_unsupported_language
 from app.graphs.nodes.rag_nodes import generate_node, retrieve_node, validate_citations
 from app.graphs.nodes.route import emit_buy, emit_other, emit_sell, route_intent
 from app.graphs.state import CopilotState
@@ -19,8 +20,14 @@ def _branch(state: CopilotState) -> Literal["sell", "buy", "rag", "other"]:
     return "other"
 
 
+def _language_branch(state: CopilotState) -> Literal["unsupported", "supported"]:
+    return "unsupported" if state.get("unsupported_language") else "supported"
+
+
 def build_copilot_graph(db: Session):
     graph = StateGraph(CopilotState)
+    graph.add_node("detect_language", detect_language)
+    graph.add_node("reject_language", emit_unsupported_language)
     graph.add_node("route_intent", route_intent)
     graph.add_node("sell", emit_sell)
     graph.add_node("buy", emit_buy)
@@ -33,7 +40,13 @@ def build_copilot_graph(db: Session):
     graph.add_node("generate", generate_node)
     graph.add_node("validate", validate_citations)
 
-    graph.set_entry_point("route_intent")
+    graph.set_entry_point("detect_language")
+    graph.add_conditional_edges(
+        "detect_language",
+        _language_branch,
+        {"unsupported": "reject_language", "supported": "route_intent"},
+    )
+    graph.add_edge("reject_language", END)
     graph.add_conditional_edges(
         "route_intent",
         _branch,

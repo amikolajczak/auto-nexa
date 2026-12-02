@@ -8,7 +8,10 @@ class CopilotState(TypedDict, total=False):
     conversation: list[ConversationMessage]
     draft: ListingDraft | None
     mode_hint: str | None
-    lang: str
+    lang: str  # UI language
+    query_language: str | None  # detected language of the message, if confident
+    unsupported_language: str | None  # set when the message is confidently in another language
+    answer_language: str | None  # language the knowledge-base answer was produced in
     intent: str
     assistant_message: str
     listing_draft: ListingDraft | None
