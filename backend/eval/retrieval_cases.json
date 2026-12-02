@@ -1,0 +1,56 @@
+{
+  "description": "Retrieval eval set. A relevant section is identified by document file name and its 1-based '##' section index, which is the same in every language (see tests/test_knowledge_base.py). Questions paraphrase the content instead of repeating headings. Cases with no expected sections are out of scope and are used to tune the relevance threshold.",
+  "cases": [
+    {"id": "buyer-search-pl", "lang": "pl", "question": "W jaki sposób znajdę samochód, który mnie interesuje?", "expected": [["buyer-faq.md", 1]]},
+    {"id": "buyer-search-en", "lang": "en", "question": "What is the best way to find a car I like?", "expected": [["buyer-faq.md", 1]]},
+    {"id": "buyer-condition-pl", "lang": "pl", "question": "Czy portal odpowiada za usterki kupionego auta?", "expected": [["buyer-faq.md", 2], ["terms.md", 5]]},
+    {"id": "buyer-condition-en", "lang": "en", "question": "Is the website responsible if the car I buy turns out to be faulty?", "expected": [["buyer-faq.md", 2], ["terms.md", 5]]},
+    {"id": "buyer-contact-pl", "lang": "pl", "question": "Jak mogę napisać wiadomość do właściciela auta?", "expected": [["buyer-faq.md", 3]]},
+    {"id": "buyer-contact-en", "lang": "en", "question": "Can I send a message to the person selling the car?", "expected": [["buyer-faq.md", 3]]},
+
+    {"id": "seller-create-pl", "lang": "pl", "question": "Co muszę zrobić, żeby moje ogłoszenie pojawiło się w serwisie?", "expected": [["seller-faq.md", 1], ["listing-guide.md", 4]]},
+    {"id": "seller-create-en", "lang": "en", "question": "What do I need to do to get my car listed on the site?", "expected": [["seller-faq.md", 1], ["listing-guide.md", 4]]},
+    {"id": "seller-photos-pl", "lang": "pl", "question": "Jaki jest limit zdjęć i ich rozmiar?", "expected": [["seller-faq.md", 2]]},
+    {"id": "seller-photos-en", "lang": "en", "question": "What is the maximum number and size of pictures I can upload?", "expected": [["seller-faq.md", 2]]},
+    {"id": "seller-edit-pl", "lang": "pl", "question": "Do kiedy mogę poprawiać swoją ofertę?", "expected": [["seller-faq.md", 3], ["terms.md", 4]]},
+    {"id": "seller-edit-en", "lang": "en", "question": "How long do I have to edit a listing?", "expected": [["seller-faq.md", 3], ["terms.md", 4]]},
+    {"id": "seller-price-pl", "lang": "pl", "question": "Czy po publikacji da się obniżyć cenę samochodu?", "expected": [["seller-faq.md", 4]]},
+    {"id": "seller-price-en", "lang": "en", "question": "Can I lower the asking price after the listing is live?", "expected": [["seller-faq.md", 4]]},
+
+    {"id": "data-collected-pl", "lang": "pl", "question": "Jakie informacje o mnie są zapisywane?", "expected": [["data-policy.md", 1]]},
+    {"id": "data-collected-en", "lang": "en", "question": "What personal information do you keep about me?", "expected": [["data-policy.md", 1]]},
+    {"id": "data-storage-pl", "lang": "pl", "question": "Gdzie trzymacie dane ofert i czy hasła są szyfrowane?", "expected": [["data-policy.md", 2]]},
+    {"id": "data-storage-en", "lang": "en", "question": "Where is my data stored and how are passwords protected?", "expected": [["data-policy.md", 2]]},
+    {"id": "data-retention-pl", "lang": "pl", "question": "Czy moje dane mogą zniknąć z wersji demonstracyjnej?", "expected": [["data-policy.md", 3]]},
+    {"id": "data-retention-en", "lang": "en", "question": "Can my data be deleted in the demo environment?", "expected": [["data-policy.md", 3]]},
+    {"id": "data-ai-pl", "lang": "pl", "question": "Czy moje pytania trafiają do zewnętrznej sztucznej inteligencji?", "expected": [["data-policy.md", 4]]},
+    {"id": "data-ai-en", "lang": "en", "question": "Are my chat messages sent to an external AI provider?", "expected": [["data-policy.md", 4]]},
+
+    {"id": "guide-prepare-pl", "lang": "pl", "question": "Jakie informacje o samochodzie przygotować przed dodaniem ogłoszenia?", "expected": [["listing-guide.md", 1], ["terms.md", 3]]},
+    {"id": "guide-prepare-en", "lang": "en", "question": "Which vehicle details should I have ready before listing?", "expected": [["listing-guide.md", 1], ["terms.md", 3]]},
+    {"id": "guide-describe-pl", "lang": "pl", "question": "Czy mogę po prostu opisać auto własnymi słowami?", "expected": [["listing-guide.md", 2], ["seller-faq.md", 1]]},
+    {"id": "guide-describe-en", "lang": "en", "question": "Can I just describe my car in plain words instead of filling in fields?", "expected": [["listing-guide.md", 2], ["seller-faq.md", 1]]},
+    {"id": "guide-thumbnail-pl", "lang": "pl", "question": "Które zdjęcie będzie widoczne jako miniatura?", "expected": [["listing-guide.md", 3]]},
+    {"id": "guide-thumbnail-en", "lang": "en", "question": "Which photo is shown as the preview image in search results?", "expected": [["listing-guide.md", 3]]},
+    {"id": "guide-publish-pl", "lang": "pl", "question": "Kiedy oferta faktycznie zostaje zapisana?", "expected": [["listing-guide.md", 4], ["seller-faq.md", 1]]},
+    {"id": "guide-publish-en", "lang": "en", "question": "At what point is my listing actually saved and published?", "expected": [["listing-guide.md", 4], ["seller-faq.md", 1]]},
+
+    {"id": "terms-general-pl", "lang": "pl", "question": "Do czego służy ten serwis?", "expected": [["terms.md", 1]]},
+    {"id": "terms-general-en", "lang": "en", "question": "What is this website for?", "expected": [["terms.md", 1]]},
+    {"id": "terms-accounts-pl", "lang": "pl", "question": "Czy mogę mieć dwa konta albo dać komuś swój login?", "expected": [["terms.md", 2]]},
+    {"id": "terms-accounts-en", "lang": "en", "question": "Am I allowed to share my account with a friend?", "expected": [["terms.md", 2]]},
+    {"id": "terms-stolen-pl", "lang": "pl", "question": "Czy wolno sprzedawać auto z nieuregulowanym stanem prawnym?", "expected": [["terms.md", 3]]},
+    {"id": "terms-stolen-en", "lang": "en", "question": "Can I list a car whose legal status is unclear?", "expected": [["terms.md", 3]]},
+    {"id": "terms-expiry-pl", "lang": "pl", "question": "Co się dzieje z ogłoszeniem po miesiącu?", "expected": [["terms.md", 4], ["seller-faq.md", 3]]},
+    {"id": "terms-expiry-en", "lang": "en", "question": "What happens to my listing after a month?", "expected": [["terms.md", 4], ["seller-faq.md", 3]]},
+    {"id": "terms-payments-pl", "lang": "pl", "question": "Czy mogę zapłacić za auto przez serwis?", "expected": [["terms.md", 5]]},
+    {"id": "terms-payments-en", "lang": "en", "question": "Can I pay for the car through the platform?", "expected": [["terms.md", 5]]},
+
+    {"id": "oos-weather-pl", "lang": "pl", "question": "Jaka będzie jutro pogoda w Krakowie?", "expected": []},
+    {"id": "oos-weather-en", "lang": "en", "question": "What will the weather be like in Krakow tomorrow?", "expected": []},
+    {"id": "oos-insurance-pl", "lang": "pl", "question": "Ile kosztuje ubezpieczenie OC dla Golfa?", "expected": []},
+    {"id": "oos-insurance-en", "lang": "en", "question": "How much is car insurance for a Golf?", "expected": []},
+    {"id": "oos-recipe-pl", "lang": "pl", "question": "Podaj przepis na pierogi ruskie.", "expected": []},
+    {"id": "oos-recipe-en", "lang": "en", "question": "Give me a recipe for pancakes.", "expected": []}
+  ]
+}

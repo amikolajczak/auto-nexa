@@ -1,4 +1,7 @@
-"""Eval harness: sell/buy stub or live Claude; RAG retrieval hit@k when DB available."""
+"""Eval harness for sell/buy extraction (offline heuristics, or live Claude with EVAL_LIVE=1).
+
+Retrieval quality is measured separately by `python -m eval.retrieval`.
+"""
 
 from __future__ import annotations
 
@@ -65,35 +68,18 @@ def score_buy(case: dict, live: bool) -> bool:
     return True
 
 
-def score_rag_offline(case: dict) -> bool:
-    # Without DB: keyword overlap against knowledge filenames as weak proxy
-    msg = case["message"].lower()
-    expected = case["expected_doc_paths"]
-    knowledge = Path(__file__).resolve().parents[2] / "knowledge"
-    hits = []
-    for path in expected:
-        text = (knowledge / path).read_text(encoding="utf-8").lower()
-        tokens = [t for t in msg.replace("?", "").split() if len(t) > 3]
-        if any(t in text for t in tokens):
-            hits.append(path)
-    return len(hits) > 0
-
-
 def main() -> None:
     live = os.getenv("EVAL_LIVE", "0") == "1"
     sell = load_json("sell_cases.json")
     buy = load_json("buy_cases.json")
-    rag = load_json("rag_cases.json")
 
     sell_pass = sum(1 for c in sell if score_sell(c, live))
     buy_pass = sum(1 for c in buy if score_buy(c, live))
-    rag_pass = sum(1 for c in rag if score_rag_offline(c))
 
     report = {
         "mode": "live" if live else "stub",
         "sell": {"passed": sell_pass, "total": len(sell), "rate": sell_pass / len(sell)},
         "buy": {"passed": buy_pass, "total": len(buy), "rate": buy_pass / len(buy)},
-        "rag_offline_proxy": {"passed": rag_pass, "total": len(rag), "rate": rag_pass / len(rag)},
     }
     print(json.dumps(report, indent=2))
     if sell_pass < len(sell) or buy_pass < len(buy):
