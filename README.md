@@ -66,7 +66,7 @@ docker compose up --build
 | API docs | http://localhost:8000/docs |
 | Demo user | `demo@example.com` / `demo12345` |
 
-Without API keys the copilot runs in **offline stub mode** (heuristics) so the demo still works.
+Without an Anthropic key the copilot routes with **offline heuristics**; knowledge-base search always runs on a local embedding model (`multilingual-e5-large`, downloaded once, ~2.2 GB, see [ADR 0006](docs/decisions/0006-embedding-model-by-measurement.md)).
 
 More commands: [`docs/COMMANDS.md`](./docs/COMMANDS.md).
 
@@ -144,7 +144,7 @@ Why tests use a real Postgres: [ADR 0002](docs/decisions/0002-test-against-real-
 
 - No payments, P2P chat, Kubernetes, or marketplace scraping  
 - Small curated knowledge corpus in Polish and English (`knowledge/pl/`, `knowledge/en/`, see [ADR 0005](docs/decisions/0005-localized-knowledge-base.md))  
-- Stub mode without Anthropic / embedding keys  
+- Offline heuristics instead of an LLM when no Anthropic key is configured  
 
 ---
 

@@ -75,8 +75,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      # migrations and seeding run before uvicorn starts
-      start_period: 60s
+      # migrations, seeding and (on first start) the ~2.2 GB embedding model download run before uvicorn
+      start_period: 300s
     command: >
       sh -c "alembic upgrade head &&
              python -m scripts.seed &&

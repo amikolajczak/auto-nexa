@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-02T08:28:14+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+    "dims": 768
+  },
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.6,
+      "recall_at_k": 0.875,
+      "mrr": 0.7091666666666666,
+      "failures": [
+        "buyer-search-pl",
+        "buyer-search-en",
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "terms-payments-en"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.6,
+      "recall_at_k": 0.875,
+      "mrr": 0.6937499999999999,
+      "failures": [
+        "buyer-search-pl",
+        "buyer-search-en",
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "terms-payments-pl"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 43.0,
+    "p95": 57.3
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.242,
+      "median": 0.414,
+      "max": 0.746
+    },
+    "out-of-scope": {
+      "min": 0.626,
+      "median": 0.672,
+      "max": 0.806
+    }
+  }
+}

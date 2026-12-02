@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-02T08:29:49+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "intfloat/multilingual-e5-large",
+    "dims": 1024
+  },
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.75,
+      "recall_at_k": 0.95,
+      "mrr": 0.83125,
+      "failures": [
+        "buyer-contact-pl",
+        "buyer-contact-en"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.675,
+      "recall_at_k": 0.925,
+      "mrr": 0.7749999999999999,
+      "failures": [
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "guide-thumbnail-pl"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 124.2,
+    "p95": 157.4
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.073,
+      "median": 0.14,
+      "max": 0.214
+    },
+    "out-of-scope": {
+      "min": 0.173,
+      "median": 0.199,
+      "max": 0.229
+    }
+  }
+}
