@@ -9,3 +9,4 @@
 | [0005](0005-localized-knowledge-base.md) | Localized knowledge base with language-routed retrieval | Accepted |
 | [0006](0006-embedding-model-by-measurement.md) | Local multilingual-e5-large embeddings, chosen by measurement | Accepted |
 | [0007](0007-hybrid-search-measured-not-default.md) | Hybrid search is implemented but not the default: it measured worse | Accepted |
+| [0008](0008-listing-integrity-null-and-check.md) | Listing integrity: NULL for absent values, CHECK constraints in the database | Accepted |
