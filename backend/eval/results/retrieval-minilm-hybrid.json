@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-02T12:46:55+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dims": 384
+  },
+  "mode": "hybrid",
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.7,
+      "recall_at_k": 0.925,
+      "mrr": 0.7637499999999999,
+      "failures": [
+        "buyer-search-pl",
+        "seller-edit-pl",
+        "terms-general-en"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.5,
+      "recall_at_k": 0.75,
+      "mrr": 0.5849999999999999,
+      "failures": [
+        "buyer-search-en",
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "seller-photos-en",
+        "guide-prepare-en",
+        "guide-publish-pl",
+        "guide-publish-en",
+        "terms-accounts-en",
+        "terms-stolen-en",
+        "terms-payments-en"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 31.8,
+    "p95": 40.8
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.176,
+      "median": 0.498,
+      "max": 0.888
+    },
+    "out-of-scope": {
+      "min": 0.64,
+      "median": 0.842,
+      "max": 0.865
+    }
+  }
+}

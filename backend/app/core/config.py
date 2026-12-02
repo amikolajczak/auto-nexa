@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-sonnet-4-6"
 
     # hash (tests, no meaning) | local (fastembed, offline) | api (OpenAI-compatible endpoint)
+    # vector | hybrid | fulltext. Vector-only won on the eval set; hybrid made results worse (ADR 0007).
+    retrieval_mode: Literal["vector", "hybrid", "fulltext"] = "vector"
     # Default model chosen by measurement (eval/retrieval.py, ADR 0006).
     embedding_provider: Literal["hash", "local", "api"] = "local"
     embedding_local_model: str = "intfloat/multilingual-e5-large"

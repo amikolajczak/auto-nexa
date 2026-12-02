@@ -8,3 +8,4 @@
 | [0004](0004-admin-authorization-role-flag.md) | Authorize operational endpoints with a user role flag | Accepted |
 | [0005](0005-localized-knowledge-base.md) | Localized knowledge base with language-routed retrieval | Accepted |
 | [0006](0006-embedding-model-by-measurement.md) | Local multilingual-e5-large embeddings, chosen by measurement | Accepted |
+| [0007](0007-hybrid-search-measured-not-default.md) | Hybrid search is implemented but not the default: it measured worse | Accepted |

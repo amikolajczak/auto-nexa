@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-02T12:46:14+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "intfloat/multilingual-e5-large",
+    "dims": 1024
+  },
+  "mode": "fulltext",
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.475,
+      "recall_at_k": 0.75,
+      "mrr": 0.57875,
+      "failures": [
+        "buyer-search-pl",
+        "seller-create-pl",
+        "seller-photos-en",
+        "seller-edit-pl",
+        "seller-price-en",
+        "data-collected-en",
+        "terms-general-pl",
+        "terms-general-en",
+        "terms-payments-pl",
+        "terms-payments-en"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.025,
+      "recall_at_k": 0.15,
+      "mrr": 0.06416666666666668,
+      "failures": [
+        "buyer-search-pl",
+        "buyer-search-en",
+        "buyer-condition-pl",
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "seller-create-pl",
+        "seller-photos-pl",
+        "seller-photos-en",
+        "seller-edit-pl",
+        "seller-price-pl",
+        "seller-price-en",
+        "data-collected-pl",
+        "data-collected-en",
+        "data-storage-pl",
+        "data-storage-en",
+        "data-retention-pl",
+        "data-ai-pl",
+        "guide-prepare-pl",
+        "guide-prepare-en",
+        "guide-describe-pl",
+        "guide-thumbnail-pl",
+        "guide-thumbnail-en",
+        "guide-publish-pl",
+        "guide-publish-en",
+        "terms-general-pl",
+        "terms-general-en",
+        "terms-accounts-pl",
+        "terms-accounts-en",
+        "terms-stolen-pl",
+        "terms-stolen-en",
+        "terms-expiry-pl",
+        "terms-expiry-en",
+        "terms-payments-pl",
+        "terms-payments-en"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 111.3,
+    "p95": 146.2
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.071,
+      "median": 0.18,
+      "max": 0.233
+    },
+    "out-of-scope": {
+      "min": 0.226,
+      "median": 0.26,
+      "max": 0.286
+    }
+  }
+}

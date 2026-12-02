@@ -26,7 +26,8 @@ def test_retrieval_only_returns_chunks_in_requested_language(db_session: Session
     reindex_knowledge(db_session, knowledge_dir=str(KNOWLEDGE_DIR))
 
     for language in ("pl", "en"):
-        rows = retrieve_chunks(db_session, "How long can I edit a listing?", language=language, top_k=10)
+        for mode in ("hybrid", "vector", "fulltext"):
+            rows = retrieve_chunks(db_session, "How long can I edit a listing?", language=language, top_k=10, mode=mode)
 
-        assert rows
-        assert {chunk.document.language for chunk, _ in rows} == {language}
+            assert rows, mode
+            assert {row.chunk.document.language for row in rows} == {language}, mode

@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-02T12:46:45+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "intfloat/multilingual-e5-large",
+    "dims": 1024
+  },
+  "mode": "hybrid",
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.7,
+      "recall_at_k": 0.95,
+      "mrr": 0.7841666666666667,
+      "failures": [
+        "buyer-search-pl",
+        "seller-edit-pl"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.375,
+      "recall_at_k": 0.775,
+      "mrr": 0.5287499999999998,
+      "failures": [
+        "buyer-search-en",
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "seller-photos-en",
+        "guide-prepare-en",
+        "guide-describe-pl",
+        "terms-accounts-en",
+        "terms-stolen-en",
+        "terms-payments-en"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 139.0,
+    "p95": 172.7
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.071,
+      "median": 0.159,
+      "max": 0.232
+    },
+    "out-of-scope": {
+      "min": 0.198,
+      "median": 0.22,
+      "max": 0.261
+    }
+  }
+}
