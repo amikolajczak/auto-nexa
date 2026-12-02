@@ -17,5 +17,6 @@ langgraph==0.2.60
 langchain-core==0.3.28
 numpy==2.2.0
 py3langid==0.4.0
+fastembed==0.9.1
 email-validator==2.2.0
 Pillow==11.0.0

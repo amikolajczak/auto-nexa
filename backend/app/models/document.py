@@ -4,10 +4,11 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.config import get_settings
 from app.db.session import Base
+from app.rag.embeddings import embedding_dims
 
-_dims = get_settings().embedding_dims
+# The column type follows the active embedding provider, so vectors and schema cannot disagree.
+_dims = embedding_dims()
 
 
 class Document(Base):

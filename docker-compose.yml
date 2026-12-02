@@ -54,6 +54,7 @@ services:
       LOCAL_STORAGE_DIR: /data/uploads
       API_PUBLIC_URL: http://localhost:8000
       KNOWLEDGE_DIR: /app/knowledge
+      EMBEDDING_CACHE_DIR: /data/models
     ports:
       - "8000:8000"
     volumes:
@@ -62,6 +63,8 @@ services:
       - ./scripts:/app/scripts
       - ./assets:/app/assets
       - upload_data:/data/uploads
+      # Downloaded embedding models survive container rebuilds
+      - model_cache:/data/models
     depends_on:
       db:
         condition: service_healthy
@@ -97,4 +100,5 @@ services:
 volumes:
   postgres_data:
   upload_data:
+  model_cache:
   minio_data:

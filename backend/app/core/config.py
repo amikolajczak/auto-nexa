@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-6"
 
+    # hash (tests, no meaning) | local (fastembed, offline) | api (OpenAI-compatible endpoint)
+    embedding_provider: Literal["hash", "local", "api"] = "hash"
+    embedding_local_model: str = "intfloat/multilingual-e5-large"
+    # Where local models are downloaded; a persistent volume in Docker. Empty = fastembed default.
+    embedding_cache_dir: str = ""
+    # Used by the api provider only (the hash provider reuses embedding_dims).
     embedding_api_key: str = ""
     embedding_base_url: str = "https://api.openai.com/v1"
     embedding_model: str = "text-embedding-3-small"
