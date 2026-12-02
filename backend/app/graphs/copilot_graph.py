@@ -1,6 +1,9 @@
+from functools import cache
 from typing import Any, Literal
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.orm import Session
 
 from app.graphs.nodes.language import detect_language, emit_unsupported_language
@@ -24,7 +27,7 @@ def _language_branch(state: CopilotState) -> Literal["unsupported", "supported"]
     return "unsupported" if state.get("unsupported_language") else "supported"
 
 
-def build_copilot_graph(db: Session):
+def build_copilot_graph() -> CompiledStateGraph:
     graph = StateGraph(CopilotState)
     graph.add_node("detect_language", detect_language)
     graph.add_node("reject_language", emit_unsupported_language)
@@ -33,8 +36,10 @@ def build_copilot_graph(db: Session):
     graph.add_node("buy", emit_buy)
     graph.add_node("other", emit_other)
 
-    def retrieve(state: CopilotState) -> dict[str, Any]:
-        return retrieve_node(state, db)
+    def retrieve(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
+        # Request-scoped dependencies travel in the run config, so one compiled graph serves
+        # every request (and can later take a checkpointer).
+        return retrieve_node(state, config["configurable"]["db"])
 
     graph.add_node("retrieve", retrieve)
     graph.add_node("generate", generate_node)
@@ -61,6 +66,11 @@ def build_copilot_graph(db: Session):
     return graph.compile()
 
 
+@cache
+def copilot_graph() -> CompiledStateGraph:
+    """The compiled graph, built once per process; it holds no request state."""
+    return build_copilot_graph()
+
+
 def run_copilot(db: Session, state: CopilotState) -> CopilotState:
-    app = build_copilot_graph(db)
-    return app.invoke(state)
+    return copilot_graph().invoke(state, config={"configurable": {"db": db}})  # type: ignore[return-value]
