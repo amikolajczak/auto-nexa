@@ -1,6 +1,4 @@
 import logging
-from datetime import date
-from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -9,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.catalog.constants import EQUIPMENT_LEGACY_MAP, normalize_equipment
 from app.domain.enums import ListingStatus
 from app.models.listing import Listing, ListingImage
-from app.schemas.listing import ListingCreate, ListingUpdate
+from app.schemas.listing import ListingCreate, ListingFilters, ListingOut, ListingUpdate
 from app.services.storage import StorageService
 
 logger = logging.getLogger(__name__)
@@ -52,133 +50,46 @@ def _base_query() -> Select:
     return select(Listing).options(selectinload(Listing.images)).where(Listing.status == ListingStatus.ACTIVE)
 
 
-def apply_filters(
-    stmt: Select,
-    *,
-    make: str | None = None,
-    model: str | None = None,
-    generation: str | None = None,
-    year_min: int | None = None,
-    year_max: int | None = None,
-    price_min: Decimal | None = None,
-    price_max: Decimal | None = None,
-    fuel: str | None = None,
-    mileage_min: int | None = None,
-    mileage_max: int | None = None,
-    engine_capacity_cc_min: int | None = None,
-    engine_capacity_cc_max: int | None = None,
-    engine_power_hp_min: int | None = None,
-    engine_power_hp_max: int | None = None,
-    transmission: str | None = None,
-    drivetrain: str | None = None,
-    body_type: str | None = None,
-    vin: str | None = None,
-    plate_number: str | None = None,
-    first_registration_date_min: date | None = None,
-    first_registration_date_max: date | None = None,
-    first_registration_country: str | None = None,
-    current_registration_country: str | None = None,
-    vehicle_condition: str | None = None,
-    damage_status: str | None = None,
-    steering: str | None = None,
-    seller_type: str | None = None,
-    offer_type: str | None = None,
-    city: str | None = None,
-    voivodeship: str | None = None,
-    title: str | None = None,
-    color: str | None = None,
-    seats: int | None = None,
-    doors: int | None = None,
-    equipment: list[str] | None = None,
-) -> Select:
-    if make:
-        stmt = stmt.where(func.lower(Listing.make) == make.lower())
-    if model:
-        stmt = stmt.where(func.lower(Listing.model) == model.lower())
-    if generation:
-        stmt = stmt.where(func.lower(Listing.generation) == generation.lower())
-    if year_min is not None:
-        stmt = stmt.where(Listing.year >= year_min)
-    if year_max is not None:
-        stmt = stmt.where(Listing.year <= year_max)
-    if price_min is not None:
-        stmt = stmt.where(Listing.price >= price_min)
-    if price_max is not None:
-        stmt = stmt.where(Listing.price <= price_max)
-    if fuel:
-        stmt = stmt.where(Listing.fuel == fuel)
-    if mileage_min is not None:
-        stmt = stmt.where(Listing.mileage >= mileage_min)
-    if mileage_max is not None:
-        stmt = stmt.where(Listing.mileage <= mileage_max)
-    if engine_capacity_cc_min is not None:
-        stmt = stmt.where(Listing.engine_capacity_cc >= engine_capacity_cc_min)
-    if engine_capacity_cc_max is not None:
-        stmt = stmt.where(Listing.engine_capacity_cc <= engine_capacity_cc_max)
-    if engine_power_hp_min is not None:
-        stmt = stmt.where(Listing.engine_power_hp >= engine_power_hp_min)
-    if engine_power_hp_max is not None:
-        stmt = stmt.where(Listing.engine_power_hp <= engine_power_hp_max)
-    if transmission:
-        stmt = stmt.where(Listing.transmission == transmission)
-    if drivetrain:
-        stmt = stmt.where(Listing.drivetrain == drivetrain)
-    if body_type:
-        stmt = stmt.where(Listing.body_type == body_type)
-    if vin:
-        stmt = stmt.where(Listing.vin.icontains(vin, autoescape=True))
-    if plate_number:
-        stmt = stmt.where(Listing.plate_number.icontains(plate_number, autoescape=True))
-    if first_registration_date_min is not None:
-        stmt = stmt.where(Listing.first_registration_date >= first_registration_date_min)
-    if first_registration_date_max is not None:
-        stmt = stmt.where(Listing.first_registration_date <= first_registration_date_max)
-    if first_registration_country:
-        stmt = stmt.where(func.lower(Listing.first_registration_country) == first_registration_country.lower())
-    if current_registration_country:
-        stmt = stmt.where(func.lower(Listing.current_registration_country) == current_registration_country.lower())
-    if vehicle_condition:
-        stmt = stmt.where(Listing.vehicle_condition == vehicle_condition)
-    if damage_status:
-        stmt = stmt.where(Listing.damage_status == damage_status)
-    if steering:
-        stmt = stmt.where(Listing.steering == steering)
-    if seller_type:
-        stmt = stmt.where(Listing.seller_type == seller_type)
-    if offer_type:
-        stmt = stmt.where(Listing.offer_type == offer_type)
-    if city:
-        stmt = stmt.where(Listing.city.icontains(city, autoescape=True))
-    if voivodeship:
-        stmt = stmt.where(Listing.voivodeship == voivodeship)
-    if title:
-        stmt = stmt.where(Listing.title.icontains(title, autoescape=True))
-    if color:
-        stmt = stmt.where(Listing.color.icontains(color, autoescape=True))
-    if seats is not None:
-        stmt = stmt.where(Listing.seats == seats)
-    if doors is not None:
-        stmt = stmt.where(Listing.doors == doors)
-    if equipment:
-        for item in equipment:
-            aliases = _equipment_aliases(item)
-            stmt = stmt.where(or_(*[Listing.equipment.contains([alias]) for alias in aliases]))
+# Matching rules per ListingFilters field. Fields not listed here match exactly (enums,
+# voivodeship, seats, doors); `*_min` / `*_max` are inclusive bounds on the column of that name.
+_CASE_INSENSITIVE = {"make", "model", "generation", "first_registration_country", "current_registration_country"}
+_SUBSTRING = {"title", "city", "color", "vin", "plate_number"}
+
+
+def apply_filters(stmt: Select, filters: ListingFilters) -> Select:
+    # Only filter fields: subclasses such as ListingSearchParams also carry paging and ordering.
+    for name, value in filters.model_dump(include=set(ListingFilters.model_fields), exclude_none=True).items():
+        if name == "equipment":
+            for item in value:  # has every requested item; legacy codes count as their successors
+                aliases = _equipment_aliases(item)
+                stmt = stmt.where(or_(*[Listing.equipment.contains([alias]) for alias in aliases]))
+            continue
+        if name.endswith(("_min", "_max")):
+            column = getattr(Listing, name[:-4])
+            stmt = stmt.where(column >= value if name.endswith("_min") else column <= value)
+            continue
+        column = getattr(Listing, name)
+        if name in _CASE_INSENSITIVE:
+            stmt = stmt.where(func.lower(column) == value.lower())
+        elif name in _SUBSTRING:
+            # autoescape: a user-typed % or _ is a literal character, not a wildcard
+            stmt = stmt.where(column.icontains(value, autoescape=True))
+        else:
+            stmt = stmt.where(column == value)
     return stmt
 
 
 def list_listings(
     db: Session,
+    filters: ListingFilters,
     *,
     page: int = 1,
     page_size: int = 20,
     sort: str | None = None,
-    **filters,
 ) -> tuple[list[Listing], int]:
-    count_stmt = apply_filters(
-        select(func.count()).select_from(Listing).where(Listing.status == ListingStatus.ACTIVE), **filters
-    )
-    total = db.scalar(count_stmt) or 0
-    stmt = apply_filters(_base_query(), **filters).order_by(*parse_sort(sort))
+    active = select(func.count()).select_from(Listing).where(Listing.status == ListingStatus.ACTIVE)
+    total = db.scalar(apply_filters(active, filters)) or 0
+    stmt = apply_filters(_base_query(), filters).order_by(*parse_sort(sort))
     stmt = stmt.offset((page - 1) * page_size).limit(page_size)
     items = list(db.scalars(stmt).unique().all())
     return items, total
@@ -310,54 +221,6 @@ def delete_image(db: Session, listing: Listing, image_id: int, storage: StorageS
     return refreshed
 
 
-def serialize_listing(listing: Listing, storage: StorageService) -> dict:
-    images = [
-        {
-            "id": img.id,
-            "url": storage.public_url(img.object_key),
-            "content_type": img.content_type,
-            "sort_order": img.sort_order,
-            "is_primary": img.is_primary,
-        }
-        for img in listing.images
-    ]
-    return {
-        "id": listing.id,
-        "owner_id": listing.owner_id,
-        "title": listing.title,
-        "make": listing.make,
-        "model": listing.model,
-        "generation": listing.generation,
-        "year": listing.year,
-        "mileage": listing.mileage,
-        "fuel": listing.fuel,
-        "engine_capacity_cc": listing.engine_capacity_cc,
-        "engine_power_hp": listing.engine_power_hp,
-        "transmission": listing.transmission,
-        "drivetrain": listing.drivetrain,
-        "body_type": listing.body_type,
-        "price": listing.price,
-        "vin": listing.vin,
-        "plate_number": listing.plate_number,
-        "first_registration_date": listing.first_registration_date,
-        "first_registration_country": listing.first_registration_country,
-        "current_registration_country": listing.current_registration_country,
-        "vehicle_condition": listing.vehicle_condition,
-        "damage_status": listing.damage_status,
-        "steering": listing.steering,
-        "seller_type": listing.seller_type,
-        "offer_type": listing.offer_type,
-        "contact_first_name": listing.contact_first_name,
-        "contact_phone": listing.contact_phone,
-        "city": listing.city,
-        "voivodeship": listing.voivodeship,
-        "color": listing.color,
-        "seats": listing.seats,
-        "doors": listing.doors,
-        "equipment": normalize_equipment(listing.equipment or []),
-        "description": listing.description,
-        "status": listing.status,
-        "created_at": listing.created_at,
-        "updated_at": listing.updated_at,
-        "images": images,
-    }
+def to_listing_out(listing: Listing, storage: StorageService) -> ListingOut:
+    """Public representation; image URLs depend on the storage backend, passed as context."""
+    return ListingOut.model_validate(listing, from_attributes=True, context={"storage": storage})

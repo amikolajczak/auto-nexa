@@ -1,9 +1,10 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field, ValidationInfo, field_validator, model_validator
 
+from app.catalog.constants import normalize_equipment
 from app.domain.enums import (
     BodyType,
     DamageStatus,
@@ -26,6 +27,20 @@ class ListingImageOut(BaseModel):
     is_primary: bool
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _public_url(cls, data: Any, info: ValidationInfo) -> Any:
+        """Images are stored by object key; the URL depends on the storage backend (context)."""
+        if isinstance(data, dict) or not info.context:
+            return data
+        return {
+            "id": data.id,
+            "url": info.context["storage"].public_url(data.object_key),
+            "content_type": data.content_type,
+            "sort_order": data.sort_order,
+            "is_primary": data.is_primary,
+        }
 
 
 def _normalize_vin(value: str) -> str:
@@ -191,6 +206,12 @@ class ListingOut(BaseModel):
 
     model_config = {"from_attributes": True}
 
+    @field_validator("equipment", mode="before")
+    @classmethod
+    def _current_equipment_codes(cls, value: list[str] | None) -> list[str]:
+        # Stored listings may hold legacy equipment codes; clients only see current ones.
+        return normalize_equipment(value or [])
+
 
 class ListingListResponse(BaseModel):
     items: list[ListingOut]
@@ -213,3 +234,58 @@ class ConfirmImageRequest(BaseModel):
     object_key: str
     content_type: str
     is_primary: bool = False
+
+
+class ListingFilters(BaseModel):
+    """Search filters of GET /api/listings (query parameters). Unset fields do not filter.
+
+    Matching per field is defined once in services.listings.apply_filters: catalog fields
+    exactly (case-insensitive), free text by substring, `*_min`/`*_max` as inclusive ranges,
+    equipment as "has all of".
+    """
+
+    make: str | None = None
+    model: str | None = None
+    generation: str | None = None
+    year_min: int | None = None
+    year_max: int | None = None
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
+    fuel: Fuel | None = None
+    mileage_min: int | None = None
+    mileage_max: int | None = None
+    engine_capacity_cc_min: int | None = None
+    engine_capacity_cc_max: int | None = None
+    engine_power_hp_min: int | None = None
+    engine_power_hp_max: int | None = None
+    transmission: Transmission | None = None
+    drivetrain: Drivetrain | None = None
+    body_type: BodyType | None = None
+    vin: str | None = None
+    plate_number: str | None = None
+    first_registration_date_min: date | None = None
+    first_registration_date_max: date | None = None
+    first_registration_country: str | None = None
+    current_registration_country: str | None = None
+    vehicle_condition: VehicleCondition | None = None
+    damage_status: DamageStatus | None = None
+    steering: Steering | None = None
+    seller_type: SellerType | None = None
+    offer_type: OfferType | None = None
+    city: str | None = None
+    voivodeship: str | None = None
+    title: str | None = None
+    color: str | None = None
+    seats: int | None = None
+    doors: int | None = None
+    equipment: list[str] | None = None
+
+
+class ListingSearchParams(ListingFilters):
+    """All query parameters of GET /api/listings: filters plus paging and ordering."""
+
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
+    sort: str | None = Field(
+        default=None, description="price|year|mileage|created_at + _asc|_desc (default created_at_desc)"
+    )

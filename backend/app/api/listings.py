@@ -1,5 +1,4 @@
-from datetime import date
-from decimal import Decimal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +14,7 @@ from app.schemas.listing import (
     ListingCreate,
     ListingListResponse,
     ListingOut,
+    ListingSearchParams,
     ListingUpdate,
     PresignRequest,
     PresignResponse,
@@ -28,96 +28,18 @@ router = APIRouter(prefix="/listings", tags=["listings"])
 
 @router.get("", response_model=ListingListResponse)
 def list_listings(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
-    make: str | None = None,
-    model: str | None = None,
-    generation: str | None = None,
-    year_min: int | None = None,
-    year_max: int | None = None,
-    price_min: Decimal | None = None,
-    price_max: Decimal | None = None,
-    fuel: str | None = None,
-    mileage_min: int | None = None,
-    mileage_max: int | None = None,
-    engine_capacity_cc_min: int | None = None,
-    engine_capacity_cc_max: int | None = None,
-    engine_power_hp_min: int | None = None,
-    engine_power_hp_max: int | None = None,
-    transmission: str | None = None,
-    drivetrain: str | None = None,
-    body_type: str | None = None,
-    vin: str | None = None,
-    plate_number: str | None = None,
-    first_registration_date_min: date | None = None,
-    first_registration_date_max: date | None = None,
-    first_registration_country: str | None = None,
-    current_registration_country: str | None = None,
-    vehicle_condition: str | None = None,
-    damage_status: str | None = None,
-    steering: str | None = None,
-    seller_type: str | None = None,
-    offer_type: str | None = None,
-    city: str | None = None,
-    voivodeship: str | None = None,
-    title: str | None = None,
-    color: str | None = None,
-    seats: int | None = None,
-    doors: int | None = None,
-    equipment: list[str] | None = Query(default=None),
-    sort: str | None = Query(
-        default=None,
-        description="Sort key: price|year|mileage|created_at + _asc|_desc (default created_at_desc)",
-    ),
+    params: Annotated[ListingSearchParams, Query()],
     db: Session = Depends(get_db),
     storage: StorageService = Depends(get_storage),
 ) -> ListingListResponse:
     items, total = listing_service.list_listings(
-        db,
-        page=page,
-        page_size=page_size,
-        sort=sort,
-        make=make,
-        model=model,
-        generation=generation,
-        year_min=year_min,
-        year_max=year_max,
-        price_min=price_min,
-        price_max=price_max,
-        fuel=fuel,
-        mileage_min=mileage_min,
-        mileage_max=mileage_max,
-        engine_capacity_cc_min=engine_capacity_cc_min,
-        engine_capacity_cc_max=engine_capacity_cc_max,
-        engine_power_hp_min=engine_power_hp_min,
-        engine_power_hp_max=engine_power_hp_max,
-        transmission=transmission,
-        drivetrain=drivetrain,
-        body_type=body_type,
-        vin=vin,
-        plate_number=plate_number,
-        first_registration_date_min=first_registration_date_min,
-        first_registration_date_max=first_registration_date_max,
-        first_registration_country=first_registration_country,
-        current_registration_country=current_registration_country,
-        vehicle_condition=vehicle_condition,
-        damage_status=damage_status,
-        steering=steering,
-        seller_type=seller_type,
-        offer_type=offer_type,
-        city=city,
-        voivodeship=voivodeship,
-        title=title,
-        color=color,
-        seats=seats,
-        doors=doors,
-        equipment=equipment,
+        db, params, page=params.page, page_size=params.page_size, sort=params.sort
     )
     return ListingListResponse(
-        items=[ListingOut.model_validate(listing_service.serialize_listing(i, storage)) for i in items],
+        items=[listing_service.to_listing_out(item, storage) for item in items],
         total=total,
-        page=page,
-        page_size=page_size,
+        page=params.page,
+        page_size=params.page_size,
     )
 
 
@@ -129,7 +51,7 @@ def list_my_listings(
 ) -> ListingListResponse:
     items = listing_service.list_owner_listings(db, user.id)
     return ListingListResponse(
-        items=[ListingOut.model_validate(listing_service.serialize_listing(i, storage)) for i in items],
+        items=[listing_service.to_listing_out(item, storage) for item in items],
         total=len(items),
         page=1,
         page_size=len(items) or 1,
@@ -145,7 +67,7 @@ def get_listing(
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
         raise HTTPException(status_code=404, detail="Listing not found")
-    return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))
+    return listing_service.to_listing_out(listing, storage)
 
 
 @router.delete("/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -179,7 +101,7 @@ def create_listing(
         )
     except listing_service.DuplicateActiveVin as exc:
         raise _duplicate_vin() from exc
-    return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))
+    return listing_service.to_listing_out(listing, storage)
 
 
 def _duplicate_vin() -> HTTPException:
@@ -206,7 +128,7 @@ def update_listing(
         raise RequestValidationError(exc.errors(include_url=False, include_context=False)) from exc
     except listing_service.DuplicateActiveVin as exc:
         raise _duplicate_vin() from exc
-    return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))
+    return listing_service.to_listing_out(listing, storage)
 
 
 @router.post("/{listing_id}/images/presign", response_model=PresignResponse)
@@ -263,8 +185,8 @@ def confirm_image(
         content_type=body.content_type,
         is_primary=body.is_primary,
     )
-    listing = listing_service.get_listing(db, listing_id)
-    return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))  # type: ignore[arg-type]
+    db.refresh(listing)  # reload images added by this request
+    return listing_service.to_listing_out(listing, storage)
 
 
 @router.post("/{listing_id}/images", response_model=ListingOut)
@@ -299,8 +221,8 @@ async def upload_image_multipart(
     key = storage.build_object_key(listing_id, content_type)
     storage.put_bytes(key, data, content_type)
     listing_service.add_image(db, listing, object_key=key, content_type=content_type, is_primary=False)
-    listing = listing_service.get_listing(db, listing_id)
-    return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))  # type: ignore[arg-type]
+    db.refresh(listing)  # reload images added by this request
+    return listing_service.to_listing_out(listing, storage)
 
 
 @router.delete("/{listing_id}/images/{image_id}", response_model=ListingOut)
@@ -319,4 +241,4 @@ def delete_listing_image(
     updated = listing_service.delete_image(db, listing, image_id, storage)
     if not updated:
         raise HTTPException(status_code=404, detail="Image not found")
-    return ListingOut.model_validate(listing_service.serialize_listing(updated, storage))
+    return listing_service.to_listing_out(updated, storage)
