@@ -20,13 +20,17 @@ class Listing(Base):
             text("id DESC"),
             postgresql_where=text("status = 'active'"),
         ),
+        # Migration 015: exact catalog matches and substring search on free text.
+        Index("ix_listings_make_model", func.lower(text("make")), func.lower(text("model"))),
+        Index("ix_listings_title_trgm", "title", postgresql_using="gin", postgresql_ops={"title": "gin_trgm_ops"}),
+        Index("ix_listings_city_trgm", "city", postgresql_using="gin", postgresql_ops={"city": "gin_trgm_ops"}),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
-    make: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
-    model: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    make: Mapped[str] = mapped_column(String(80), nullable=False)
+    model: Mapped[str] = mapped_column(String(80), nullable=False)
     # NULL = absent, never a placeholder (migration 012, ADR 0008):
     # not every model has catalogued generations
     generation: Mapped[str | None] = mapped_column(String(120), nullable=True)
