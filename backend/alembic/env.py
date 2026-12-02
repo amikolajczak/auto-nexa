@@ -9,7 +9,9 @@ from app.models import Document, DocumentChunk, Listing, ListingImage, User  # n
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep loggers created before migrations run (the app's, when migrating from tests or code);
+    # the default would silently disable them for the rest of the process.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 settings = get_settings()
