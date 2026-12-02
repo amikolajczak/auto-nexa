@@ -68,7 +68,7 @@ jobs:
         run: ruff format --check . ../scripts
 
       - name: Mypy
-        run: mypy app tests
+        run: mypy app tests eval
 
       - name: Pytest
         run: pytest

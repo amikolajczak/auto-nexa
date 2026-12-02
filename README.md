@@ -101,6 +101,25 @@ The frontend always receives a URL string.
 
 ---
 
+## Retrieval quality
+
+Knowledge-base search is measured on a labelled set of 40 paraphrased questions (one Polish
+and one English per section of the knowledge base, plus off-topic questions) with
+`python -m eval.retrieval`. Each design step was kept or rejected on these numbers:
+
+| Configuration | hit@1 | recall@5 | MRR | Decision |
+|---|---|---|---|---|
+| Hash-seeded vectors (previous offline mode) | 0.08 | 0.43 | 0.19 | replaced |
+| multilingual-e5-large, plain chunks | 0.75 | 0.95 | 0.83 | model kept ([ADR 0006](docs/decisions/0006-embedding-model-by-measurement.md)) |
+| + "title > heading" context in chunk embeddings | **0.83** | **0.98** | **0.89** | **current** |
+| + hybrid full-text search (RRF) | 0.70 | 0.95 | 0.78 | rejected ([ADR 0007](docs/decisions/0007-hybrid-search-measured-not-default.md)) |
+
+Same-language scenario (the production path, since the question's language is detected,
+[ADR 0005](docs/decisions/0005-localized-knowledge-base.md)). A calibrated distance cut-off
+answers "not in the knowledge base" for off-topic questions. Raw results: `backend/eval/results/`.
+
+---
+
 ## Tests & evals
 
 ```bash
