@@ -50,6 +50,62 @@ flowchart TB
   route -->|other| help[help]
 ```
 
+### Data model
+
+```mermaid
+erDiagram
+  users ||--o{ listings : owns
+  listings ||--o{ listing_images : has
+  documents ||--o{ document_chunks : "split into"
+
+  users {
+    int id PK
+    string email UK
+    string password_hash "bcrypt"
+    bool is_admin
+    string email_verify_token_hash "sha256, nullable"
+    string password_reset_token_hash "sha256, nullable"
+  }
+  listings {
+    int id PK
+    int owner_id FK
+    string make "catalog value"
+    string model "catalog value"
+    string generation "NULL: not catalogued"
+    string fuel "CHECK: enum"
+    int engine_capacity_cc "NULL iff electric"
+    string vin "unique among active"
+    date first_registration_date "NULL only for new cars"
+    string status "active | closed"
+    jsonb equipment
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  listing_images {
+    int id PK
+    int listing_id FK
+    string object_key "local disk or S3"
+    bool is_primary
+  }
+  documents {
+    int id PK
+    string path UK "pl/terms.md"
+    string language "pl | en"
+    string content_hash "skip unchanged on reindex"
+  }
+  document_chunks {
+    int id PK
+    int document_id FK
+    string language
+    vector embedding "1024, HNSW"
+    tsvector search_vector "generated, GIN"
+  }
+```
+
+Integrity rules live in the database as well as the API: closed value sets, ranges and
+cross-field rules are `CHECK` constraints, and NULL means "does not apply", never an unknown
+value with a default ([ADR 0008](docs/decisions/0008-listing-integrity-null-and-check.md)).
+
 ---
 
 ## Quick start
