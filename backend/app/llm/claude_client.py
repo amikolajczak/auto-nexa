@@ -1,13 +1,13 @@
 import json
-import logging
 import re
 from typing import Any
 
 from anthropic import Anthropic
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def get_anthropic() -> Anthropic | None:
@@ -111,8 +111,8 @@ def claude_text(
             system=system,
             messages=[{"role": "user", "content": user}],
         )
-    except Exception as exc:
-        logger.exception('"claude_api_error","error":%r', exc)
+    except Exception:
+        logger.exception("claude_api_error")
         from app.graphs.i18n_msgs import msg
 
         return msg(lang, "claude_error")
@@ -133,7 +133,7 @@ def claude_json(
     client = get_anthropic()
     settings = get_settings()
     if client is None:
-        logger.warning('"claude_stub","reason":"missing_api_key"')
+        logger.warning("claude_stub", reason="missing_api_key")
         return stub_response(user, lang=lang)
 
     prompt = user
@@ -147,8 +147,8 @@ def claude_json(
             system=system,
             messages=[{"role": "user", "content": prompt}],
         )
-    except Exception as exc:
-        logger.exception('"claude_api_error","error":%r', exc)
+    except Exception:
+        logger.exception("claude_api_error")
         from app.graphs.i18n_msgs import msg
 
         return {
@@ -172,7 +172,7 @@ def claude_json(
             parsed["answer"] = face
         return parsed
 
-    logger.warning('"claude_json_fallback","preview":%r', text[:200])
+    logger.warning("claude_json_fallback", preview=text[:200])
     face = user_facing_text(text) or text.strip()
     if not face:
         face = stub_response(user, lang=lang)["assistant_message"]

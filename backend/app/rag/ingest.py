@@ -12,7 +12,6 @@ Unchanged documents are skipped, so the reindex that runs on every start is chea
 
 import hashlib
 import json
-import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,12 +19,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.models.document import Document, DocumentChunk
 from app.rag.chunking import CHUNKER_VERSION, Chunk, chunk_markdown, embedding_text
 from app.rag.embeddings import describe_embeddings, embed_texts
 from app.rag.languages import KNOWLEDGE_LANGUAGES
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ def reindex_knowledge(db: Session, knowledge_dir: str | None = None, *, force: b
         raise
 
     for item in prepared:
-        logger.info('"reindex_file","path":"%s","chunks":%s', item.path, len(item.chunks))
+        logger.info("reindex_file", path=item.path, chunks=len(item.chunks))
     return {
         "documents": len(files),
         "embedded": len(prepared),

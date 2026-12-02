@@ -1,9 +1,9 @@
-import logging
 import re
 from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger
 from app.graphs.i18n_msgs import language_instruction, msg
 from app.graphs.nodes.language import answer_language
 from app.graphs.state import CopilotState
@@ -11,7 +11,7 @@ from app.llm.claude_client import claude_text, get_anthropic
 from app.rag.embeddings import relevance_threshold
 from app.rag.retrieve import build_context, chunks_to_sources, retrieve_chunks
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 _CITATION = re.compile(r"\[(\d+)\]")
 _SPACE_BEFORE_PUNCTUATION = re.compile(r"[ \t]+([.,;:!?])")
@@ -84,7 +84,7 @@ def validate_citations(state: CopilotState) -> dict[str, Any]:
     cited = {int(number) for number in _CITATION.findall(message)}
     fabricated = cited - available
     if fabricated:
-        logger.warning('"fabricated_citations","numbers":%s,"available":%s', sorted(fabricated), len(sources))
+        logger.warning("fabricated_citations", numbers=sorted(fabricated), available=len(sources))
         message = _CITATION.sub(lambda m: m.group(0) if int(m.group(1)) in available else "", message)
         message = _SPACE_BEFORE_PUNCTUATION.sub(r"\1", message).strip()
     valid = cited & available

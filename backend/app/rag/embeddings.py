@@ -11,7 +11,6 @@ vectors themselves cannot disagree (see `embedding_dims`).
 from __future__ import annotations
 
 import hashlib
-import logging
 import threading
 from dataclasses import dataclass
 from functools import cache
@@ -21,8 +20,9 @@ import httpx
 import numpy as np
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -96,7 +96,7 @@ class LocalEmbeddings:
                 # Imported lazily: onnxruntime is heavy and the hash provider (tests) never needs it.
                 from fastembed import TextEmbedding
 
-                logger.info('"embedding_model_load","model":"%s"', self.model_name)
+                logger.info("embedding_model_load", model=self.model_name)
                 self._loaded = TextEmbedding(model_name=self.model_name, cache_dir=self._cache_dir)
             return self._loaded
 

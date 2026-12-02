@@ -1,5 +1,3 @@
-import json
-import logging
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -7,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
 from app.core.config import get_settings
-from app.core.logging import request_id_ctx
+from app.core.logging import get_logger
 from app.db.session import get_db
 from app.graphs.copilot_graph import run_copilot
 from app.llm.claude_client import user_facing_text
@@ -16,7 +14,7 @@ from app.schemas.copilot import CopilotTurnRequest, CopilotTurnResponse, Listing
 from app.services.redis_client import check_rate_limit
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @router.post("/turn", response_model=CopilotTurnResponse)
@@ -34,7 +32,7 @@ def copilot_turn(
     except Exception:
         # Fail open: a Redis outage should degrade abuse protection, not take the copilot
         # down. It must be visible, though, since the limit is silently off while it lasts.
-        logger.warning('"rate_limit_unavailable","key":"%s"', key, exc_info=True)
+        logger.warning("rate_limit_unavailable", key=key, exc_info=True)
         allowed = True
     if not allowed:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")
@@ -52,7 +50,7 @@ def copilot_turn(
             },
         )
     except Exception as exc:
-        logger.exception("copilot_turn_failed: %s", exc)
+        logger.exception("copilot_turn_failed")
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Copilot temporarily unavailable. Please try again.",
@@ -73,17 +71,7 @@ def copilot_turn(
         else:
             parsed_sources.append(SourceRef.model_validate(s))
 
-    logger.info(
-        json.dumps(
-            {
-                "event": "copilot_turn",
-                "request_id": request_id_ctx.get("-"),
-                "intent": result.get("intent"),
-                "latency_ms": latency_ms,
-                "user": identity,
-            }
-        )
-    )
+    logger.info("copilot_turn", intent=result.get("intent"), latency_ms=latency_ms, user=identity)
 
     assistant = user_facing_text(result.get("assistant_message")) or str(result.get("assistant_message") or "")
     # Never leak raw router/JSON payloads into the chat bubble

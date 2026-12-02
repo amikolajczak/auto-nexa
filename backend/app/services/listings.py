@@ -1,16 +1,15 @@
-import logging
-
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.catalog.constants import EQUIPMENT_LEGACY_MAP, normalize_equipment
+from app.core.logging import get_logger
 from app.domain.enums import ListingStatus
 from app.models.listing import Listing, ListingImage
 from app.schemas.listing import ListingCreate, ListingFilters, ListingOut, ListingUpdate
 from app.services.storage import StorageService
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Allowed public list sort keys: "{field}_{asc|desc}"
 _SORT_COLUMNS = {
@@ -210,7 +209,7 @@ def delete_image(db: Session, listing: Listing, image_id: int, storage: StorageS
     except Exception:
         # The DB row is the source of truth; an orphaned object is cleaned up later
         # rather than blocking the user's delete.
-        logger.warning('"image_object_delete_failed","key":"%s"', image.object_key, exc_info=True)
+        logger.warning("image_object_delete_failed", key=image.object_key, exc_info=True)
     db.delete(image)
     db.commit()
     refreshed = get_listing(db, listing.id)

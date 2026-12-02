@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["development", "production"] = "development"
+    # json: one JSON object per line (production, log shipping) | console: readable dev output
+    log_format: Literal["json", "console"] = "json"
     # When true: registration auto-verifies email (no confirmation required)
     demo_mode: bool = True
     secret_key: str = _DEV_SECRET

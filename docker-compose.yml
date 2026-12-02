@@ -55,6 +55,7 @@ services:
       API_PUBLIC_URL: http://localhost:8000
       KNOWLEDGE_DIR: /app/knowledge
       EMBEDDING_CACHE_DIR: /data/models
+      LOG_FORMAT: console
     ports:
       - "8000:8000"
     volumes:
