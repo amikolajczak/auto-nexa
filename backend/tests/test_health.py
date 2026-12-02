@@ -55,3 +55,10 @@ def test_readiness_returns_503_when_a_dependency_fails(client: TestClient, faili
 
     assert res.status_code == 503
     assert res.json() == {"status": "degraded", "checks": {"database": True, "redis": False}}
+
+
+@pytest.mark.parametrize("origin", ["http://localhost:5173", "http://localhost:8080"])
+def test_dev_and_production_web_origins_may_call_the_api(client: TestClient, origin: str) -> None:
+    res = client.options("/health/live", headers={"Origin": origin, "Access-Control-Request-Method": "GET"})
+
+    assert res.headers.get("access-control-allow-origin") == origin

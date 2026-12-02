@@ -130,7 +130,8 @@ This is the development stack (`docker-compose.yml` + the auto-loaded
 ### Production-shaped run
 
 ```bash
-# .env: APP_ENV=production, a random SECRET_KEY, SMTP settings, POSTGRES_PASSWORD
+# .env: APP_ENV=production, a random SECRET_KEY, SMTP settings, POSTGRES_PASSWORD,
+# and CORS_ORIGINS containing the web origin (http://localhost:8080 by default)
 docker compose -f docker-compose.yml up --build -d
 ```
 
