@@ -6,12 +6,18 @@ from app.graphs.i18n_msgs import language_instruction, msg
 from app.graphs.nodes.language import answer_language
 from app.graphs.state import CopilotState
 from app.llm.claude_client import claude_text, get_anthropic
+from app.rag.embeddings import relevance_threshold
 from app.rag.retrieve import build_context, chunks_to_sources, retrieve_chunks
 
 
 def retrieve_node(state: CopilotState, db: Session) -> dict[str, Any]:
     language = answer_language(state)
     rows = retrieve_chunks(db, state["message"], language=language, top_k=4)
+    # Drop matches too far from the question; with nothing left, generate_node answers
+    # "not in the knowledge base" instead of quoting an unrelated section.
+    threshold = relevance_threshold()
+    if threshold is not None:
+        rows = [row for row in rows if row.distance <= threshold]
     sources = chunks_to_sources(rows)
     context = build_context(rows)
     return {"sources": sources, "rag_context": context, "answer_language": language}

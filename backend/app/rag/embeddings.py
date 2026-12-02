@@ -31,12 +31,18 @@ class LocalModel:
     # e5 models are trained with these markers and lose quality without them.
     query_prefix: str = ""
     passage_prefix: str = ""
+    # Cosine distance above which the best match is treated as "not in the knowledge base".
+    # Distances are model-specific, so the value is calibrated per model with
+    # `python -m eval.retrieval` (threshold_sweep); None means not calibrated, no cut-off.
+    max_distance: float | None = None
 
 
 LOCAL_MODELS: dict[str, LocalModel] = {
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": LocalModel(dims=384),
     "sentence-transformers/paraphrase-multilingual-mpnet-base-v2": LocalModel(dims=768),
-    "intfloat/multilingual-e5-large": LocalModel(dims=1024, query_prefix="query: ", passage_prefix="passage: "),
+    "intfloat/multilingual-e5-large": LocalModel(
+        dims=1024, query_prefix="query: ", passage_prefix="passage: ", max_distance=0.20
+    ),
 }
 
 
@@ -147,6 +153,15 @@ def get_embedding_provider() -> EmbeddingProvider:
 def embedding_dims() -> int:
     """Dimension of the active provider; used for the pgvector column type."""
     return get_embedding_provider().dims
+
+
+def relevance_threshold() -> float | None:
+    """Max cosine distance for a chunk to count as relevant: configured override, else the model's calibration."""
+    settings = get_settings()
+    if settings.retrieval_max_distance is not None:
+        return settings.retrieval_max_distance
+    provider = get_embedding_provider()
+    return provider.spec.max_distance if isinstance(provider, LocalEmbeddings) else None
 
 
 def describe_embeddings() -> dict[str, Any]:

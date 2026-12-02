@@ -139,7 +139,28 @@ def evaluate(db: Session, k: int, mode: SearchMode) -> dict:
             for name, values in best_distance.items()
             if values
         },
+        "threshold_sweep": threshold_sweep(best_distance["in-scope"], best_distance["out-of-scope"]),
     }
+
+
+def threshold_sweep(in_scope: list[float], out_of_scope: list[float], steps: int = 12) -> list[dict[str, float]]:
+    """For candidate max-distance thresholds: share of answerable questions kept vs off-topic rejected.
+
+    A question is kept when its best match is within the threshold. Same-language scenario only,
+    because that is the production path (the question's language is detected).
+    """
+    if not in_scope or not out_of_scope:
+        return []
+    low, high = min(in_scope + out_of_scope), max(in_scope + out_of_scope)
+    candidates = [low + (high - low) * i / steps for i in range(steps + 1)]
+    return [
+        {
+            "max_distance": round(t, 3),
+            "answerable_kept": round(sum(d <= t for d in in_scope) / len(in_scope), 3),
+            "off_topic_rejected": round(sum(d > t for d in out_of_scope) / len(out_of_scope), 3),
+        }
+        for t in candidates
+    ]
 
 
 def main() -> None:
