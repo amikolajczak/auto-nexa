@@ -1,0 +1,49 @@
+# Development overrides, loaded automatically by `docker compose up`:
+# source mounted with auto-reload, demo seed data, Vite dev server, database and Redis
+# reachable from the host (for tests and tools).
+
+services:
+  db:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  api:
+    environment:
+      LOG_FORMAT: console
+    volumes:
+      - ./backend:/app
+      - ./knowledge:/app/knowledge
+      - ./scripts:/app/scripts
+      - ./assets:/app/assets
+    # Root in development only: bind mounts and volumes created by earlier versions of this
+    # stack are owned by root. The production image runs as an unprivileged user.
+    user: root
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m scripts.seed &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    depends_on: !override
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # The dev API command above migrates, seeds and reindexes itself.
+  release:
+    profiles: ["prod-only"]
+
+  web:
+    build:
+      target: dev
+    ports: !override
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    restart: "no"

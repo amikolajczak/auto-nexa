@@ -1,12 +1,18 @@
+# Production-shaped stack. Development adds docker-compose.override.yml, which
+# `docker compose up` loads automatically. To run only this file:
+#   docker compose -f docker-compose.yml up --build -d
+# with APP_ENV=production, a real SECRET_KEY and SMTP settings in .env (the API refuses
+# unsafe defaults in production).
+
+x-database-url: &database-url postgresql+psycopg://autocopilot:${POSTGRES_PASSWORD:-autocopilot}@db:5432/autocopilot
+
 services:
   db:
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: autocopilot
-      POSTGRES_PASSWORD: autocopilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autocopilot}
       POSTGRES_DB: autocopilot
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,8 +23,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -41,62 +45,60 @@ services:
     volumes:
       - minio_data:/bitnami/minio/data
 
-  api:
+  # One-off deploy job, not part of every API replica: schema migrations, then the
+  # incremental knowledge-base index (derived from knowledge/ baked into the image).
+  release:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://autocopilot:autocopilot@db:5432/autocopilot
-      REDIS_URL: redis://redis:6379/0
-      STORAGE_BACKEND: local
-      LOCAL_STORAGE_DIR: /data/uploads
-      API_PUBLIC_URL: http://localhost:8000
-      KNOWLEDGE_DIR: /app/knowledge
-      EMBEDDING_CACHE_DIR: /data/models
-      LOG_FORMAT: console
-    ports:
-      - "8000:8000"
+      DATABASE_URL: *database-url
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.reindex_knowledge"]
     volumes:
-      - ./backend:/app
-      - ./knowledge:/app/knowledge
-      - ./scripts:/app/scripts
-      - ./assets:/app/assets
-      - upload_data:/data/uploads
-      # Downloaded embedding models survive container rebuilds
       - model_cache:/data/models
     depends_on:
       db:
         condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: *database-url
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: local
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:8000}
+    ports:
+      - "8000:8000"
+    volumes:
+      - upload_data:/data/uploads
+      # Downloaded embedding models survive container rebuilds
+      - model_cache:/data/models
+    depends_on:
+      release:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      # migrations, seeding and (on first start) the ~2.2 GB embedding model download run before uvicorn
-      start_period: 300s
-    command: >
-      sh -c "alembic upgrade head &&
-             python -m scripts.seed &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    restart: unless-stopped
 
   web:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      target: prod
+      args:
+        VITE_API_URL: ${API_PUBLIC_URL:-http://localhost:8000}
     ports:
-      - "5173:5173"
-    environment:
-      VITE_API_URL: http://localhost:8000
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - "8080:8080"
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres_data:
