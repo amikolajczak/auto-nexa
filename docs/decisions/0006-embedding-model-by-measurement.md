@@ -56,3 +56,18 @@ explicit migration rather than a runtime error on the first write.
   exists; if MiniLM with hybrid search matches e5-large, a new ADR switches to the lighter model.
 - Best-match distances of in-scope and out-of-scope questions overlap for every model, so
   a distance threshold alone cannot reject off-topic questions; this feeds the threshold design.
+
+## Follow-up measurements (same PR)
+
+- **Contextual chunk embeddings** ("title > heading" + text) improved e5-large to
+  same-language hit@1 0.825, recall@5 0.975, MRR 0.886. MiniLM with the same chunking
+  reached 0.750 / 0.950 / 0.830. The re-run condition above (MiniLM with hybrid search
+  matching e5-large) was not met: hybrid search lowered both models (ADR 0007), so
+  e5-large stays the default.
+- **Relevance threshold.** With contextual chunks, answerable questions have a best-match
+  distance up to 0.19 (one outlier at 0.227), off-topic questions 0.198–0.26. The cut-off
+  for e5-large is 0.20: it keeps 39/40 answerable questions and rejects 5/6 off-topic ones.
+  It is stored per model next to the dimension (distances are not comparable across
+  models) and can be overridden with `RETRIEVAL_MAX_DISTANCE`. Only 6 off-topic questions
+  back this calibration, so it is a coarse guard; with an LLM, the "say you don't know"
+  instruction is the second one. Re-run `threshold_sweep` after changing the model or corpus.

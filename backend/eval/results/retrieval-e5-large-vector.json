@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02T12:45:45+00:00",
+  "date": "2026-12-02T12:49:31+00:00",
   "embeddings": {
     "provider": "local",
     "model": "intfloat/multilingual-e5-large",
@@ -28,8 +28,8 @@
     }
   },
   "latency_ms": {
-    "median": 120.5,
-    "p95": 164.1
+    "median": 132.4,
+    "p95": 178.9
   },
   "best_cosine_distance": {
     "in-scope": {
@@ -42,5 +42,72 @@
       "median": 0.213,
       "max": 0.26
     }
-  }
+  },
+  "threshold_sweep": [
+    {
+      "max_distance": 0.071,
+      "answerable_kept": 0.025,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.087,
+      "answerable_kept": 0.025,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.102,
+      "answerable_kept": 0.025,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.118,
+      "answerable_kept": 0.1,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.134,
+      "answerable_kept": 0.2,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.15,
+      "answerable_kept": 0.475,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.166,
+      "answerable_kept": 0.675,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.181,
+      "answerable_kept": 0.85,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.197,
+      "answerable_kept": 0.975,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.213,
+      "answerable_kept": 0.975,
+      "off_topic_rejected": 0.5
+    },
+    {
+      "max_distance": 0.229,
+      "answerable_kept": 1.0,
+      "off_topic_rejected": 0.167
+    },
+    {
+      "max_distance": 0.244,
+      "answerable_kept": 1.0,
+      "off_topic_rejected": 0.167
+    },
+    {
+      "max_distance": 0.26,
+      "answerable_kept": 1.0,
+      "off_topic_rejected": 0.0
+    }
+  ]
 }

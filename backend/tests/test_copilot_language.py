@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.graphs.copilot_graph import run_copilot
 from app.graphs.i18n_msgs import msg
 from app.graphs.state import CopilotState
@@ -57,3 +58,16 @@ def test_unsupported_language_gets_a_notice_in_the_ui_language(indexed: Session)
     assert result["intent"] == "other"
     assert result["assistant_message"] == msg("pl", "unsupported_language")
     assert result["sources"] == []
+
+
+@pytest.mark.parametrize(("max_distance", "answers_from_docs"), [(0.0, False), (2.0, True)])
+def test_relevance_threshold_decides_between_sources_and_not_found(
+    indexed: Session, monkeypatch: pytest.MonkeyPatch, max_distance: float, answers_from_docs: bool
+) -> None:
+    monkeypatch.setattr(get_settings(), "retrieval_max_distance", max_distance)
+
+    result = _ask(indexed, "How long do I have to edit a listing?", "en")
+
+    assert bool(result["sources"]) is answers_from_docs
+    if not answers_from_docs:
+        assert result["assistant_message"] == msg("en", "rag_empty")
