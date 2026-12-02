@@ -103,3 +103,18 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  images:
+    name: Production images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: API image (context is the repository root)
+        run: docker build --file backend/Dockerfile --tag auto-nexa-api:ci .
+
+      - name: Web image (nginx, prod target)
+        run: docker build --target prod --tag auto-nexa-web:ci frontend
+
+      - name: API image runs as a non-root user
+        run: test "$(docker run --rm --entrypoint id auto-nexa-api:ci -u)" != "0"

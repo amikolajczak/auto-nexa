@@ -124,6 +124,20 @@ docker compose up --build
 
 Without an Anthropic key the copilot routes with **offline heuristics**; knowledge-base search always runs on a local embedding model (`multilingual-e5-large`, downloaded once, ~2.2 GB, see [ADR 0006](docs/decisions/0006-embedding-model-by-measurement.md)).
 
+This is the development stack (`docker-compose.yml` + the auto-loaded
+`docker-compose.override.yml`): source mounted with auto-reload, demo data, Vite dev server.
+
+### Production-shaped run
+
+```bash
+# .env: APP_ENV=production, a random SECRET_KEY, SMTP settings, POSTGRES_PASSWORD
+docker compose -f docker-compose.yml up --build -d
+```
+
+Multi-stage images, the API as an unprivileged user, the frontend as static files behind
+nginx on http://localhost:8080, and a one-off `release` job that runs migrations and the
+incremental knowledge-base index before the API starts. No demo data, no exposed database.
+
 More commands: [`docs/COMMANDS.md`](./docs/COMMANDS.md).
 
 ### Try these copilot prompts (UI language EN)
