@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -190,7 +192,11 @@ def update_listing(
         raise HTTPException(status_code=404, detail="Listing not found")
     if listing.owner_id != user.id:
         raise HTTPException(status_code=403, detail="Not your listing")
-    listing = listing_service.update_listing(db, listing, body)
+    try:
+        listing = listing_service.update_listing(db, listing, body)
+    except ValidationError as exc:
+        # Same 422 shape as request-body validation; the patch made the listing inconsistent.
+        raise RequestValidationError(exc.errors(include_url=False, include_context=False)) from exc
     return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))
 
 

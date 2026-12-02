@@ -226,10 +226,21 @@ def create_listing(
 
 
 def update_listing(db: Session, listing: Listing, data: ListingUpdate) -> Listing:
-    for key, value in data.model_dump(exclude_unset=True).items():
-        if key == "equipment" and value is not None:
-            value = normalize_equipment(value)
-        setattr(listing, key, value)
+    """Apply a partial update, validating the resulting listing as a whole.
+
+    Field-level checks on the patch alone miss cross-field rules: switching `fuel` to
+    electric while a displacement is stored would be valid field by field but not as a
+    listing. Raises pydantic.ValidationError for an inconsistent result.
+    """
+    patch = data.model_dump(exclude_unset=True)
+    status = patch.pop("status", None)
+    current = {field: getattr(listing, field) for field in ListingCreate.model_fields}
+    merged = ListingCreate.model_validate({**current, **patch})
+    for field in patch:
+        value = getattr(merged, field)
+        setattr(listing, field, normalize_equipment(value) if field == "equipment" else value)
+    if status is not None:
+        listing.status = status
     db.commit()
     return get_listing(db, listing.id)  # type: ignore[return-value]
 

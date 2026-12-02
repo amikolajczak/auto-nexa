@@ -14,21 +14,24 @@ export type Listing = {
   title: string;
   make: string;
   model: string;
-  generation: string;
+  /** null when the model has no catalogued generations */
+  generation: string | null;
   year: number;
   mileage: number;
   fuel: string;
-  engine_capacity_cc: number;
+  /** null for electric vehicles */
+  engine_capacity_cc: number | null;
   engine_power_hp: number;
   transmission: string;
   drivetrain: string;
   body_type: string;
   price: string | number;
   vin: string;
-  plate_number: string;
-  first_registration_date: string;
-  first_registration_country: string;
-  current_registration_country: string;
+  /** registration fields are null for new or not-yet-registered vehicles */
+  plate_number: string | null;
+  first_registration_date: string | null;
+  first_registration_country: string | null;
+  current_registration_country: string | null;
   vehicle_condition: string;
   damage_status: string;
   steering: string;

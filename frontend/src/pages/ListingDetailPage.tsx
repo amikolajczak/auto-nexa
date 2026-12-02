@@ -97,7 +97,10 @@ export default function ListingDetailPage() {
         <Row label={t("listing.year")} value={listing.year} />
         <Row label={t("listing.mileage")} value={`${listing.mileage.toLocaleString(locale)} ${t("common.km")}`} />
         <Row label={t("listing.fuel")} value={cat("fuel", listing.fuel, listing.fuel)} />
-        <Row label={t("listing.capacity")} value={`${listing.engine_capacity_cc} cm³`} />
+        <Row
+          label={t("listing.capacity")}
+          value={listing.engine_capacity_cc != null ? `${listing.engine_capacity_cc} cm³` : null}
+        />
         <Row label={t("listing.power")} value={`${listing.engine_power_hp} KM`} />
         <Row
           label={t("listing.transmission")}
@@ -110,11 +113,11 @@ export default function ListingDetailPage() {
         <Row label={t("listing.firstReg")} value={listing.first_registration_date} />
         <Row
           label={t("listing.firstRegCountry")}
-          value={cat("country", listing.first_registration_country, listing.first_registration_country)}
+          value={listing.first_registration_country && cat("country", listing.first_registration_country)}
         />
         <Row
           label={t("listing.currentRegCountry")}
-          value={cat("country", listing.current_registration_country, listing.current_registration_country)}
+          value={listing.current_registration_country && cat("country", listing.current_registration_country)}
         />
         <Row
           label={t("listing.status")}
