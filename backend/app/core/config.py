@@ -46,15 +46,17 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-sonnet-4-6"
 
     # hash (tests, no meaning) | local (fastembed, offline) | api (OpenAI-compatible endpoint)
-    embedding_provider: Literal["hash", "local", "api"] = "hash"
+    # Default model chosen by measurement (eval/retrieval.py, ADR 0006).
+    embedding_provider: Literal["hash", "local", "api"] = "local"
     embedding_local_model: str = "intfloat/multilingual-e5-large"
     # Where local models are downloaded; a persistent volume in Docker. Empty = fastembed default.
     embedding_cache_dir: str = ""
-    # Used by the api provider only (the hash provider reuses embedding_dims).
+    # Used by the api provider (and to size hash vectors). Must equal the migrated column
+    # dimension (1024); startup refuses to run otherwise.
     embedding_api_key: str = ""
     embedding_base_url: str = "https://api.openai.com/v1"
     embedding_model: str = "text-embedding-3-small"
-    embedding_dims: int = 1536
+    embedding_dims: int = 1024
 
     copilot_rate_limit_per_minute: int = 20
     knowledge_dir: str = "/app/knowledge"
