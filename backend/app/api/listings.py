@@ -169,14 +169,21 @@ def create_listing(
     user: User = Depends(get_current_user),
     storage: StorageService = Depends(get_storage),
 ) -> ListingOut:
-    listing = listing_service.create_listing(
-        db,
-        user.id,
-        body,
-        contact_first_name=user.first_name,
-        contact_phone=user.phone,
-    )
+    try:
+        listing = listing_service.create_listing(
+            db,
+            user.id,
+            body,
+            contact_first_name=user.first_name,
+            contact_phone=user.phone,
+        )
+    except listing_service.DuplicateActiveVin as exc:
+        raise _duplicate_vin() from exc
     return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))
+
+
+def _duplicate_vin() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An active listing with this VIN already exists")
 
 
 @router.patch("/{listing_id}", response_model=ListingOut)
@@ -197,6 +204,8 @@ def update_listing(
     except ValidationError as exc:
         # Same 422 shape as request-body validation; the patch made the listing inconsistent.
         raise RequestValidationError(exc.errors(include_url=False, include_context=False)) from exc
+    except listing_service.DuplicateActiveVin as exc:
+        raise _duplicate_vin() from exc
     return ListingOut.model_validate(listing_service.serialize_listing(listing, storage))
 
 

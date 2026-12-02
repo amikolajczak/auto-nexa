@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.catalog.constants import EQUIPMENT_LEGACY_MAP, normalize_equipment
@@ -220,7 +221,7 @@ def create_listing(
         **payload,
     )
     db.add(listing)
-    db.commit()
+    _commit(db)
     db.refresh(listing)
     return get_listing(db, listing.id)  # type: ignore[return-value]
 
@@ -241,8 +242,27 @@ def update_listing(db: Session, listing: Listing, data: ListingUpdate) -> Listin
         setattr(listing, field, normalize_equipment(value) if field == "equipment" else value)
     if status is not None:
         listing.status = status
-    db.commit()
+    _commit(db)
     return get_listing(db, listing.id)  # type: ignore[return-value]
+
+
+class DuplicateActiveVin(Exception):
+    """Another active listing already has this VIN (unique index uq_listings_active_vin)."""
+
+
+def _commit(db: Session) -> None:
+    """Commit, translating known constraint violations into domain errors.
+
+    The database decides uniqueness: a check-then-insert in Python would race with a
+    concurrent request for the same vehicle.
+    """
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "uq_listings_active_vin":
+            raise DuplicateActiveVin from exc
+        raise
 
 
 def add_image(

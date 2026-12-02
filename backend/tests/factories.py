@@ -72,6 +72,8 @@ def make_listing(db: Session, owner: User, **overrides: Any) -> Listing:
     # Snapshotted from the owner's profile, as the API does on create.
     fields["contact_first_name"] = owner.first_name
     fields["contact_phone"] = owner.phone
+    # Each listing is a different vehicle unless a test says otherwise (one active listing per VIN).
+    fields["vin"] = f"TESTVIN{next(_seq):010d}"
     fields.update(overrides)
     listing = Listing(owner_id=owner.id, **fields)
     db.add(listing)
