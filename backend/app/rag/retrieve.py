@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.document import Document, DocumentChunk
@@ -10,6 +10,11 @@ from app.schemas.copilot import SourceRef
 def retrieve_chunks(db: Session, query: str, language: Language, top_k: int = 4) -> list[tuple[DocumentChunk, float]]:
     """Nearest chunks among documents in `language`; each language version is a separate corpus."""
     vector = embed_query(query)
+    # Today the planner answers this query from ix_documents_language plus a sort (tiny corpus).
+    # Once it picks the HNSW index, the language filter is applied after the approximate search
+    # and could return fewer than top_k rows; iterative scans keep searching until enough rows
+    # pass, and strict_order keeps exact distance order. SET LOCAL ends with the transaction.
+    db.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
     distance = DocumentChunk.embedding.cosine_distance(vector)
     stmt = (
         select(DocumentChunk, distance.label("distance"))
