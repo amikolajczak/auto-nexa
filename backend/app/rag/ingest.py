@@ -46,6 +46,7 @@ def reindex_knowledge(db: Session, knowledge_dir: str | None = None) -> dict:
             db.add(
                 DocumentChunk(
                     document_id=doc.id,
+                    language=lang,
                     content=chunk.content,
                     heading=chunk.heading,
                     chunk_index=idx,
