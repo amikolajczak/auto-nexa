@@ -1,13 +1,13 @@
 import json
-import logging
 import mimetypes
 import uuid
 from functools import lru_cache
 from pathlib import Path
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Extensions are derived from the validated content type, never from the client's filename.
 _EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
@@ -58,7 +58,7 @@ class LocalStorageService(StorageService):
 
     def ensure_bucket(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
-        logger.info('"local_storage_ready","dir":"%s"', self.root)
+        logger.info("local_storage_ready", dir=str(self.root))
 
     def _path(self, object_key: str) -> Path:
         path = (self.root / object_key).resolve()
@@ -73,7 +73,7 @@ class LocalStorageService(StorageService):
         try:
             path = self._path(object_key)
         except InvalidObjectKey:
-            logger.warning('"invalid_object_key","key":%s', json.dumps(object_key))
+            logger.warning("invalid_object_key", key=object_key)
             return None
         return path if path.is_file() else None
 
@@ -142,7 +142,6 @@ class S3StorageService(StorageService):
         )
 
     def ensure_bucket(self) -> None:
-        import json
         import time
 
         from botocore.exceptions import ClientError
@@ -155,7 +154,7 @@ class S3StorageService(StorageService):
                     self._client.head_bucket(Bucket=bucket)
                 except ClientError:
                     self._client.create_bucket(Bucket=bucket)
-                    logger.info('"created_bucket","bucket":"%s"', bucket)
+                    logger.info("created_bucket", bucket=bucket)
                 policy = {
                     "Version": "2012-10-17",
                     "Statement": [
@@ -170,11 +169,11 @@ class S3StorageService(StorageService):
                 try:
                     self._client.put_bucket_policy(Bucket=bucket, Policy=json.dumps(policy))
                 except ClientError as exc:
-                    logger.warning('"bucket_policy_skipped","error":"%s"', exc)
+                    logger.warning("bucket_policy_skipped", error=str(exc))
                 return
             except Exception as exc:
                 last_error = exc
-                logger.warning('"minio_wait","attempt":%s,"error":"%s"', attempt, exc)
+                logger.warning("minio_wait", attempt=attempt, error=str(exc))
                 time.sleep(2)
         raise RuntimeError(f"MinIO/S3 not ready after retries: {last_error}")
 
@@ -218,7 +217,7 @@ class S3StorageService(StorageService):
 def get_storage() -> StorageService:
     settings = get_settings()
     if settings.storage_backend.lower() == "s3":
-        logger.info('"storage_backend","value":"s3"')
+        logger.info("storage_backend", value="s3")
         return S3StorageService()
-    logger.info('"storage_backend","value":"local"')
+    logger.info("storage_backend", value="local")
     return LocalStorageService()

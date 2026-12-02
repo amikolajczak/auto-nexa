@@ -6,7 +6,6 @@
   does not, so load balancers and orchestrators can act on the status code alone.
 """
 
-import logging
 from collections.abc import Callable
 from typing import Literal
 
@@ -14,11 +13,12 @@ from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel
 from sqlalchemy import text
 
+from app.core.logging import get_logger
 from app.db.session import engine
 from app.services.redis_client import redis_health
 from app.services.storage import get_storage
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -52,7 +52,7 @@ def _run(name: str, check: HealthCheck) -> bool:
     try:
         return bool(check())
     except Exception:
-        logger.warning('"health_check_failed","component":"%s"', name, exc_info=True)
+        logger.warning("health_check_failed", component=name, exc_info=True)
         return False
 
 
