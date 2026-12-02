@@ -37,13 +37,13 @@ def test_nearest_neighbour_query_can_use_the_index(db_session: Session) -> None:
 
 
 def test_language_filtered_query_returns_exact_top_k(db_session: Session) -> None:
-    # At this corpus size the planner serves the language filter from ix_documents_language
-    # and sorts, so this checks the result contract, not the HNSW iterative scan.
+    # At this corpus size the planner serves the language filter from an index plus a sort,
+    # so this checks the result contract, not the HNSW iterative scan.
     reindex_knowledge(db_session, knowledge_dir=str(KNOWLEDGE_DIR))
 
-    rows = retrieve_chunks(db_session, "How long do I have to edit a listing?", language="en", top_k=10)
+    rows = retrieve_chunks(db_session, "How long do I have to edit a listing?", language="en", top_k=10, mode="vector")
 
     assert len(rows) == 10
-    assert {chunk.document.language for chunk, _ in rows} == {"en"}
-    distances = [distance for _, distance in rows]
+    assert {row.chunk.language for row in rows} == {"en"}
+    distances = [row.distance for row in rows]
     assert distances == sorted(distances)

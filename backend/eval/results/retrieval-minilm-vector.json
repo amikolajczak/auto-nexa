@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-02T12:47:03+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dims": 384
+  },
+  "mode": "vector",
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.75,
+      "recall_at_k": 0.95,
+      "mrr": 0.8299999999999998,
+      "failures": [
+        "buyer-contact-pl",
+        "terms-general-en"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.725,
+      "recall_at_k": 0.9,
+      "mrr": 0.79375,
+      "failures": [
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "guide-publish-pl",
+        "guide-publish-en"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 20.3,
+    "p95": 26.4
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.176,
+      "median": 0.466,
+      "max": 0.812
+    },
+    "out-of-scope": {
+      "min": 0.64,
+      "median": 0.753,
+      "max": 0.857
+    }
+  }
+}

@@ -23,6 +23,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import get_args
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -36,7 +37,7 @@ from app.models.document import DocumentChunk  # noqa: E402
 from app.rag.embeddings import describe_embeddings, embedding_dims  # noqa: E402
 from app.rag.ingest import reindex_knowledge  # noqa: E402
 from app.rag.languages import KNOWLEDGE_LANGUAGES, Language  # noqa: E402
-from app.rag.retrieve import retrieve_chunks  # noqa: E402
+from app.rag.retrieve import SearchMode, retrieve_chunks  # noqa: E402
 
 CASES_FILE = Path(__file__).parent / "retrieval_cases.json"
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -84,7 +85,7 @@ def other_language(lang: Language) -> Language:
     return next(candidate for candidate in KNOWLEDGE_LANGUAGES if candidate != lang)
 
 
-def evaluate(db: Session, k: int) -> dict:
+def evaluate(db: Session, k: int, mode: SearchMode) -> dict:
     cases = json.loads(CASES_FILE.read_text(encoding="utf-8"))["cases"]
     sections = section_index(knowledge_dir())
     scenarios = {"same-language": ScenarioReport(), "cross-language": ScenarioReport()}
@@ -95,13 +96,13 @@ def evaluate(db: Session, k: int) -> dict:
         expected: set[Section] = {tuple(item) for item in case["expected"]}
         for scenario, corpus in (("same-language", case["lang"]), ("cross-language", other_language(case["lang"]))):
             started = time.perf_counter()
-            rows = retrieve_chunks(db, case["question"], language=corpus, top_k=k * 3)
+            rows = retrieve_chunks(db, case["question"], language=corpus, top_k=k * 3, mode=mode)
             latencies_ms.append((time.perf_counter() - started) * 1000)
             if scenario == "same-language" and rows:
-                best_distance["in-scope" if expected else "out-of-scope"].append(rows[0][1])
+                best_distance["in-scope" if expected else "out-of-scope"].append(rows[0].distance)
             if not expected:
                 continue
-            ranked = ranked_sections([chunk for chunk, _ in rows], sections)[:k]
+            ranked = ranked_sections([row.chunk for row in rows], sections)[:k]
             report = scenarios[scenario]
             report.cases += 1
             rank = next((position for position, section in enumerate(ranked, start=1) if section in expected), None)
@@ -122,6 +123,7 @@ def evaluate(db: Session, k: int) -> dict:
     return {
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "embeddings": describe_embeddings(),
+        "mode": mode,
         "k": k,
         "scenarios": {name: asdict(report) for name, report in scenarios.items()},
         "latency_ms": {
@@ -143,6 +145,7 @@ def evaluate(db: Session, k: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--k", type=int, default=5)
+    parser.add_argument("--mode", choices=get_args(SearchMode), default=get_settings().retrieval_mode)
     parser.add_argument("--save", metavar="NAME", help="write eval/results/retrieval-NAME.json")
     args = parser.parse_args()
 
@@ -155,7 +158,7 @@ def main() -> None:
             db.execute(text("DELETE FROM document_chunks"))
             db.execute(text(f"ALTER TABLE document_chunks ALTER COLUMN embedding TYPE vector({embedding_dims()})"))
             reindex_knowledge(db, knowledge_dir=str(knowledge_dir()))
-            report = evaluate(db, args.k)
+            report = evaluate(db, args.k, args.mode)
         finally:
             db.close()
             transaction.rollback()
