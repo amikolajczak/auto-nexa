@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
+from app.domain.enums import ListingStatus
 
 
 class Listing(Base):
@@ -46,7 +47,7 @@ class Listing(Base):
     doors: Mapped[int | None] = mapped_column(Integer, nullable=True)
     equipment: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
     description: Mapped[str] = mapped_column(Text, default="")
-    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
+    status: Mapped[str] = mapped_column(String(20), default=ListingStatus.ACTIVE, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     owner = relationship("User", back_populates="listings")

@@ -1,17 +1,20 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Fuel = Literal["petrol", "diesel", "hybrid", "electric", "lpg", "cng"]
-Transmission = Literal["manual", "automatic"]
-Drivetrain = Literal["fwd", "rwd", "awd"]
-VehicleCondition = Literal["new", "used"]
-DamageStatus = Literal["undamaged", "damaged"]
-Steering = Literal["lhd", "rhd"]
-SellerType = Literal["private", "company"]
-OfferType = Literal["sale", "leasing"]
+from app.domain.enums import (
+    BodyType,
+    DamageStatus,
+    Drivetrain,
+    Fuel,
+    ListingStatus,
+    OfferType,
+    SellerType,
+    Steering,
+    Transmission,
+    VehicleCondition,
+)
 
 
 class ListingImageOut(BaseModel):
@@ -36,7 +39,7 @@ class ListingCreate(BaseModel):
     engine_power_hp: int = Field(ge=1, le=2000)
     transmission: Transmission
     drivetrain: Drivetrain
-    body_type: str = Field(min_length=1, max_length=40)
+    body_type: BodyType
     price: Decimal = Field(gt=0)
     vin: str = Field(min_length=5, max_length=32)
     plate_number: str = Field(min_length=2, max_length=32)
@@ -70,7 +73,7 @@ class ListingUpdate(BaseModel):
     engine_power_hp: int | None = None
     transmission: Transmission | None = None
     drivetrain: Drivetrain | None = None
-    body_type: str | None = None
+    body_type: BodyType | None = None
     price: Decimal | None = None
     vin: str | None = None
     plate_number: str | None = None
@@ -89,7 +92,7 @@ class ListingUpdate(BaseModel):
     seats: int | None = None
     doors: int | None = None
     equipment: list[str] | None = None
-    status: str | None = None
+    status: ListingStatus | None = None
 
 
 class ListingOut(BaseModel):
@@ -101,23 +104,23 @@ class ListingOut(BaseModel):
     generation: str
     year: int
     mileage: int
-    fuel: str
+    fuel: Fuel
     engine_capacity_cc: int
     engine_power_hp: int
-    transmission: str
-    drivetrain: str
-    body_type: str
+    transmission: Transmission
+    drivetrain: Drivetrain
+    body_type: BodyType
     price: Decimal
     vin: str
     plate_number: str
     first_registration_date: date
     first_registration_country: str
     current_registration_country: str
-    vehicle_condition: str
-    damage_status: str
-    steering: str
-    seller_type: str
-    offer_type: str
+    vehicle_condition: VehicleCondition
+    damage_status: DamageStatus
+    steering: Steering
+    seller_type: SellerType
+    offer_type: OfferType
     contact_first_name: str
     contact_phone: str
     city: str
@@ -127,7 +130,7 @@ class ListingOut(BaseModel):
     doors: int | None
     equipment: list[str]
     description: str
-    status: str
+    status: ListingStatus
     created_at: datetime
     images: list[ListingImageOut] = []
 
