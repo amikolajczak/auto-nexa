@@ -99,6 +99,11 @@ export default function SellPage() {
     setDraft((d) => ({ ...d, [key]: value }));
   }
 
+  // Conditional requirements mirror the API rules: no displacement for electric cars,
+  // registration details only for used cars.
+  const isElectric = draft.fuel === "electric";
+  const isUsed = draft.vehicle_condition !== "new";
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!token) {
@@ -116,21 +121,22 @@ export default function SellPage() {
         title: draft.title || `${draft.make} ${draft.model} ${draft.year}`,
         make: draft.make,
         model: draft.model,
-        generation: draft.generation,
+        generation: draft.generation || null,
         year: Number(draft.year),
         mileage: Number(draft.mileage),
         fuel: draft.fuel,
-        engine_capacity_cc: Number(draft.engine_capacity_cc),
+        // Electric vehicles have no displacement: send null, never 0 (ADR 0008).
+        engine_capacity_cc: isElectric || draft.engine_capacity_cc === "" ? null : Number(draft.engine_capacity_cc),
         engine_power_hp: Number(draft.engine_power_hp),
         transmission: draft.transmission,
         drivetrain: draft.drivetrain,
         body_type: draft.body_type,
         price: Number(draft.price),
         vin: draft.vin,
-        plate_number: draft.plate_number,
-        first_registration_date: draft.first_registration_date,
-        first_registration_country: draft.first_registration_country,
-        current_registration_country: draft.current_registration_country,
+        plate_number: draft.plate_number || null,
+        first_registration_date: draft.first_registration_date || null,
+        first_registration_country: draft.first_registration_country || null,
+        current_registration_country: draft.current_registration_country || null,
         vehicle_condition: draft.vehicle_condition,
         damage_status: draft.damage_status,
         steering: draft.steering,
@@ -270,8 +276,9 @@ export default function SellPage() {
               <input
                 type="number"
                 className={inputClass}
-                value={draft.engine_capacity_cc ?? ""}
-                required
+                value={isElectric ? "" : (draft.engine_capacity_cc ?? "")}
+                required={!isElectric}
+                disabled={isElectric}
                 onChange={(e) => patch("engine_capacity_cc", e.target.value)}
               />
             </label>
@@ -363,7 +370,6 @@ export default function SellPage() {
               <input
                 className={inputClass}
                 value={draft.plate_number ?? ""}
-                required
                 onChange={(e) => patch("plate_number", e.target.value)}
               />
             </label>
@@ -373,7 +379,7 @@ export default function SellPage() {
                 type="date"
                 className={inputClass}
                 value={draft.first_registration_date ?? ""}
-                required
+                required={isUsed}
                 onChange={(e) => patch("first_registration_date", e.target.value)}
               />
             </label>
@@ -382,7 +388,7 @@ export default function SellPage() {
               <select
                 className={inputClass}
                 value={draft.first_registration_country ?? ""}
-                required
+                required={isUsed}
                 onChange={(e) => patch("first_registration_country", e.target.value)}
               >
                 <option value="">{t("common.choose")}</option>
@@ -398,7 +404,7 @@ export default function SellPage() {
               <select
                 className={inputClass}
                 value={draft.current_registration_country ?? ""}
-                required
+                required={isUsed}
                 onChange={(e) => patch("current_registration_country", e.target.value)}
               >
                 <option value="">{t("common.choose")}</option>

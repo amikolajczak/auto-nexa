@@ -109,7 +109,7 @@ export default function EditListingPage() {
         vehicle_condition: form.vehicle_condition,
         damage_status: form.damage_status,
         color: form.color,
-        plate_number: form.plate_number,
+        plate_number: form.plate_number || null,
         equipment: form.equipment ?? [],
       });
       navigate("/my-listings");
@@ -133,7 +133,8 @@ export default function EditListingPage() {
       <I18nForm onSubmit={onSubmit} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h1 className="font-display text-2xl font-bold">{t("edit.title")}</h1>
         <p className="text-sm text-slate-600">
-          {form.make} {form.model} · {form.generation}
+          {form.make} {form.model}
+          {form.generation && ` · ${form.generation}`}
         </p>
         <label className="block text-sm">
           <span className="mb-1 block text-slate-600">{t("edit.titleField")}</span>

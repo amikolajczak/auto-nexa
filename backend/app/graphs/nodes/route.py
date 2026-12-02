@@ -1,5 +1,6 @@
 from typing import Any
 
+from app.catalog.loader import list_generations
 from app.catalog.resolve import (
     catalog_hint_for_prompt,
     choices_for_field,
@@ -7,6 +8,7 @@ from app.catalog.resolve import (
     infer_make_model_from_text,
     normalize_draft_dict,
 )
+from app.domain.enums import Fuel, VehicleCondition
 from app.graphs.i18n_msgs import field_label, language_instruction, msg
 from app.graphs.state import CopilotState
 from app.llm.claude_client import claude_json, get_anthropic, stub_response
@@ -26,7 +28,6 @@ REQUIRED_SELL_FIELDS = [
     "body_type",
     "price",
     "vin",
-    "plate_number",
     "first_registration_date",
     "first_registration_country",
     "current_registration_country",
@@ -95,8 +96,17 @@ def merge_draft(existing: ListingDraft | None, incoming: dict | None) -> Listing
 
 
 def compute_missing(draft: ListingDraft) -> list[str]:
+    """Required fields still empty, following the same conditional rules as ListingCreate."""
     data = draft.model_dump()
-    return [f for f in REQUIRED_SELL_FIELDS if data.get(f) in (None, "")]
+    not_applicable: set[str] = set()
+    if data.get("fuel") == Fuel.ELECTRIC:
+        not_applicable.add("engine_capacity_cc")
+    if data.get("vehicle_condition") == VehicleCondition.NEW:
+        not_applicable |= {"first_registration_date", "first_registration_country", "current_registration_country"}
+    make, model = data.get("make"), data.get("model")
+    if make and model and not list_generations(str(make), str(model)):
+        not_applicable.add("generation")
+    return [f for f in REQUIRED_SELL_FIELDS if f not in not_applicable and data.get(f) in (None, "")]
 
 
 def emit_sell(state: CopilotState) -> dict[str, Any]:

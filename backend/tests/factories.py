@@ -69,6 +69,9 @@ def make_listing(db: Session, owner: User, **overrides: Any) -> Listing:
     fields = listing_payload()
     fields["price"] = Decimal(fields["price"])
     fields["first_registration_date"] = date.fromisoformat(fields["first_registration_date"])
+    # Snapshotted from the owner's profile, as the API does on create.
+    fields["contact_first_name"] = owner.first_name
+    fields["contact_phone"] = owner.phone
     fields.update(overrides)
     listing = Listing(owner_id=owner.id, **fields)
     db.add(listing)
