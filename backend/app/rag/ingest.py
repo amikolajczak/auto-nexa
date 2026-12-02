@@ -1,16 +1,41 @@
+"""Knowledge-base indexing: incremental, and atomic from the reader's point of view.
+
+1. Read every Markdown file and hash it together with the chunker version and the embedding
+   model, so a change to any of the three re-embeds the document.
+2. Chunk and embed new or changed documents *before* touching the database. If embedding
+   fails (model download, API error), nothing has been modified.
+3. Apply removals, replacements and additions in one transaction with a single commit.
+   Readers see either the old index or the new one, never a half-built one.
+
+Unchanged documents are skipped, so the reindex that runs on every start is cheap.
+"""
+
+import hashlib
+import json
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.document import Document, DocumentChunk
-from app.rag.chunking import chunk_markdown, embedding_text
-from app.rag.embeddings import embed_texts
+from app.rag.chunking import CHUNKER_VERSION, Chunk, chunk_markdown, embedding_text
+from app.rag.embeddings import describe_embeddings, embed_texts
 from app.rag.languages import KNOWLEDGE_LANGUAGES
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _PreparedDocument:
+    path: str
+    language: str
+    title: str
+    content_hash: str
+    chunks: list[Chunk]
+    embeddings: list[list[float]]
 
 
 def document_title(text: str, fallback: str) -> str:
@@ -21,40 +46,74 @@ def document_title(text: str, fallback: str) -> str:
     return fallback
 
 
-def reindex_knowledge(db: Session, knowledge_dir: str | None = None) -> dict:
-    settings = get_settings()
-    root = Path(knowledge_dir or settings.knowledge_dir)
+def content_hash(text: str) -> str:
+    fingerprint = json.dumps({"chunker": CHUNKER_VERSION, "embeddings": describe_embeddings()}, sort_keys=True)
+    return hashlib.sha256(f"{fingerprint}\n{text}".encode()).hexdigest()
+
+
+def reindex_knowledge(db: Session, knowledge_dir: str | None = None, *, force: bool = False) -> dict[str, int]:
+    """Bring the index in line with the Markdown files; `force` re-embeds unchanged documents too."""
+    root = Path(knowledge_dir or get_settings().knowledge_dir)
     if not root.exists():
         raise FileNotFoundError(f"Knowledge dir not found: {root}")
 
-    files = [(lang, path) for lang in KNOWLEDGE_LANGUAGES for path in sorted((root / lang).glob("*.md"))]
-    db.execute(delete(DocumentChunk))
-    db.execute(delete(Document))
-    db.commit()
+    files = {
+        f"{lang}/{path.name}": (lang, path)
+        for lang in KNOWLEDGE_LANGUAGES
+        for path in sorted((root / lang).glob("*.md"))
+    }
+    existing = {doc.path: doc for doc in db.scalars(select(Document))}
 
-    total_chunks = 0
-    for lang, path in files:
+    prepared: list[_PreparedDocument] = []
+    for relative, (lang, path) in files.items():
         text = path.read_text(encoding="utf-8")
-        relative = f"{lang}/{path.name}"
+        digest = content_hash(text)
+        current = existing.get(relative)
+        if current is not None and current.content_hash == digest and not force:
+            continue
         title = document_title(text, fallback=path.stem)
-        doc = Document(title=title, path=relative, language=lang)
-        db.add(doc)
-        db.flush()
         chunks = chunk_markdown(text)
         embeddings = embed_texts([embedding_text(title, chunk) for chunk in chunks])
-        for idx, (chunk, emb) in enumerate(zip(chunks, embeddings, strict=True)):
-            db.add(
-                DocumentChunk(
-                    document_id=doc.id,
-                    language=lang,
-                    content=chunk.content,
-                    heading=chunk.heading,
-                    chunk_index=idx,
-                    embedding=emb,
-                )
-            )
-            total_chunks += 1
-        db.commit()
-        logger.info('"reindex_file","path":"%s","chunks":%s', relative, len(chunks))
+        prepared.append(_PreparedDocument(relative, lang, title, digest, chunks, embeddings))
 
-    return {"documents": len(files), "chunks": total_chunks}
+    removed = [doc for path, doc in existing.items() if path not in files]
+    try:
+        for doc in removed:
+            db.delete(doc)
+        for item in prepared:
+            _write(db, existing.get(item.path), item)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    for item in prepared:
+        logger.info('"reindex_file","path":"%s","chunks":%s', item.path, len(item.chunks))
+    return {
+        "documents": len(files),
+        "embedded": len(prepared),
+        "unchanged": len(files) - len(prepared),
+        "removed": len(removed),
+        "chunks": sum(len(item.chunks) for item in prepared),
+    }
+
+
+def _write(db: Session, doc: Document | None, item: _PreparedDocument) -> None:
+    if doc is None:
+        doc = Document(path=item.path, language=item.language, title=item.title, content_hash=item.content_hash)
+        db.add(doc)
+        db.flush()
+    else:
+        doc.title, doc.content_hash = item.title, item.content_hash
+        db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == doc.id))
+    for index, (chunk, embedding) in enumerate(zip(item.chunks, item.embeddings, strict=True)):
+        db.add(
+            DocumentChunk(
+                document_id=doc.id,
+                language=item.language,
+                content=chunk.content,
+                heading=chunk.heading,
+                chunk_index=index,
+                embedding=embedding,
+            )
+        )

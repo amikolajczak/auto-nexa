@@ -178,7 +178,7 @@ def main() -> None:
             # PostgreSQL, so models with different dimensions can be compared without a migration.
             db.execute(text("DELETE FROM document_chunks"))
             db.execute(text(f"ALTER TABLE document_chunks ALTER COLUMN embedding TYPE vector({embedding_dims()})"))
-            reindex_knowledge(db, knowledge_dir=str(knowledge_dir()))
+            reindex_knowledge(db, knowledge_dir=str(knowledge_dir()), force=True)
             report = evaluate(db, args.k, args.mode)
         finally:
             db.close()
