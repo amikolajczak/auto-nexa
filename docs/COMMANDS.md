@@ -182,7 +182,7 @@ Recording notes: [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) · video: [demo.mp4](./demo.
 | `LOCAL_STORAGE_DIR` | upload directory inside the API container |
 | `API_PUBLIC_URL` | base URL for `/api/media/...` |
 | `ANTHROPIC_API_KEY` | Claude; without key → offline stub |
-| `EMBEDDING_API_KEY` | RAG embeddings; without key → local fallback |
+| `EMBEDDING_PROVIDER` | RAG embeddings: `hash` (tests only), `local` (offline model, downloaded once to a volume) or `api` (with `EMBEDDING_API_KEY`) |
 | `DATABASE_URL` / `REDIS_URL` | also set by Compose |
 
 Full template: [../.env.example](../.env.example)

@@ -24,6 +24,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 from app.core.config import get_settings  # noqa: E402
 from app.db.session import engine  # noqa: E402
 from app.models.document import DocumentChunk  # noqa: E402
-from app.rag.embeddings import describe_embeddings  # noqa: E402
+from app.rag.embeddings import describe_embeddings, embedding_dims  # noqa: E402
 from app.rag.ingest import reindex_knowledge  # noqa: E402
 from app.rag.languages import KNOWLEDGE_LANGUAGES, Language  # noqa: E402
 from app.rag.retrieve import retrieve_chunks  # noqa: E402
@@ -149,6 +150,10 @@ def main() -> None:
         transaction = connection.begin()
         db = Session(bind=connection, join_transaction_mode="create_savepoint")
         try:
+            # Size the vector column for the provider under test. DDL is transactional in
+            # PostgreSQL, so models with different dimensions can be compared without a migration.
+            db.execute(text("DELETE FROM document_chunks"))
+            db.execute(text(f"ALTER TABLE document_chunks ALTER COLUMN embedding TYPE vector({embedding_dims()})"))
             reindex_knowledge(db, knowledge_dir=str(knowledge_dir()))
             report = evaluate(db, args.k)
         finally:
