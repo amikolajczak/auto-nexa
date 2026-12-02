@@ -139,7 +139,7 @@ Why tests use a real Postgres: [ADR 0002](docs/decisions/0002-test-against-real-
 ## Limitations (honest)
 
 - No payments, P2P chat, Kubernetes, or marketplace scraping  
-- Small curated knowledge corpus (Polish market copy under `knowledge/`)  
+- Small curated knowledge corpus in Polish and English (`knowledge/pl/`, `knowledge/en/`, see [ADR 0005](docs/decisions/0005-localized-knowledge-base.md))  
 - Stub mode without Anthropic / embedding keys  
 
 ---

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models.document import Document, DocumentChunk
 from app.rag.embeddings import embed_texts
+from app.rag.languages import KNOWLEDGE_LANGUAGES
 
 logger = logging.getLogger(__name__)
 
@@ -44,22 +45,30 @@ def _split_block(heading: str | None, body: str, max_chars: int) -> list[tuple[s
     return out
 
 
+def document_title(text: str, fallback: str) -> str:
+    """The document's first-level heading, so titles shown as sources are in the document's language."""
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return fallback
+
+
 def reindex_knowledge(db: Session, knowledge_dir: str | None = None) -> dict:
     settings = get_settings()
     root = Path(knowledge_dir or settings.knowledge_dir)
     if not root.exists():
         raise FileNotFoundError(f"Knowledge dir not found: {root}")
 
-    files = sorted(root.glob("*.md"))
+    files = [(lang, path) for lang in KNOWLEDGE_LANGUAGES for path in sorted((root / lang).glob("*.md"))]
     db.execute(delete(DocumentChunk))
     db.execute(delete(Document))
     db.commit()
 
     total_chunks = 0
-    for path in files:
-        title = path.stem.replace("_", " ").title()
+    for lang, path in files:
         text = path.read_text(encoding="utf-8")
-        doc = Document(title=title, path=str(path.name))
+        relative = f"{lang}/{path.name}"
+        doc = Document(title=document_title(text, fallback=path.stem), path=relative, language=lang)
         db.add(doc)
         db.flush()
         chunks = chunk_markdown(text)
@@ -77,6 +86,6 @@ def reindex_knowledge(db: Session, knowledge_dir: str | None = None) -> dict:
             )
             total_chunks += 1
         db.commit()
-        logger.info('"reindex_file","path":"%s","chunks":%s', path.name, len(chunks))
+        logger.info('"reindex_file","path":"%s","chunks":%s', relative, len(chunks))
 
     return {"documents": len(files), "chunks": total_chunks}
