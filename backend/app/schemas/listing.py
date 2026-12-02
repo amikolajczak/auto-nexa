@@ -186,6 +186,7 @@ class ListingOut(BaseModel):
     description: str
     status: ListingStatus
     created_at: datetime
+    updated_at: datetime
     images: list[ListingImageOut] = []
 
     model_config = {"from_attributes": True}
