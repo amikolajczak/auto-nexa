@@ -115,6 +115,10 @@ export TEST_REDIS_URL=redis://localhost:6379/15   # separate logical DB for rate
 pytest -q        # tests whose URL is not set are skipped
 python -m eval.run
 # EVAL_LIVE=1 python -m eval.run   # live Claude when key is set
+
+# Retrieval quality (recall@k, MRR, latency) on a labelled PL/EN question set.
+# Runs inside a rolled-back transaction against DATABASE_URL, so the index is not modified.
+python -m eval.retrieval --save my-run   # writes eval/results/retrieval-my-run.json
 ```
 
 Why tests use a real Postgres: [ADR 0002](docs/decisions/0002-test-against-real-postgres.md).

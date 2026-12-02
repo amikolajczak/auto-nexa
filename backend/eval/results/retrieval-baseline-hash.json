@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-02T08:20:59+00:00",
+  "embeddings": {
+    "provider": "hash-fallback",
+    "model": "sha256-seeded-random",
+    "dims": 1536
+  },
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.075,
+      "recall_at_k": 0.425,
+      "mrr": 0.19208333333333333,
+      "failures": [
+        "buyer-search-pl",
+        "buyer-condition-en",
+        "buyer-contact-pl",
+        "seller-create-pl",
+        "seller-create-en",
+        "seller-photos-pl",
+        "seller-edit-pl",
+        "seller-price-en",
+        "data-collected-en",
+        "data-storage-en",
+        "data-retention-pl",
+        "data-ai-pl",
+        "guide-describe-pl",
+        "guide-describe-en",
+        "guide-thumbnail-pl",
+        "guide-thumbnail-en",
+        "guide-publish-en",
+        "terms-general-pl",
+        "terms-general-en",
+        "terms-accounts-pl",
+        "terms-accounts-en",
+        "terms-payments-pl",
+        "terms-payments-en"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.025,
+      "recall_at_k": 0.25,
+      "mrr": 0.09375000000000003,
+      "failures": [
+        "buyer-search-pl",
+        "buyer-condition-pl",
+        "buyer-condition-en",
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "seller-create-en",
+        "seller-photos-pl",
+        "seller-photos-en",
+        "seller-edit-en",
+        "seller-price-pl",
+        "seller-price-en",
+        "data-collected-pl",
+        "data-collected-en",
+        "data-storage-pl",
+        "data-retention-pl",
+        "data-ai-pl",
+        "data-ai-en",
+        "guide-prepare-pl",
+        "guide-prepare-en",
+        "guide-describe-pl",
+        "guide-describe-en",
+        "guide-thumbnail-pl",
+        "guide-thumbnail-en",
+        "guide-publish-pl",
+        "terms-general-en",
+        "terms-accounts-pl",
+        "terms-accounts-en",
+        "terms-stolen-pl",
+        "terms-stolen-en",
+        "terms-payments-en"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 56.1,
+    "p95": 64.5
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.907,
+      "median": 0.952,
+      "max": 0.975
+    },
+    "out-of-scope": {
+      "min": 0.917,
+      "median": 0.95,
+      "max": 0.965
+    }
+  }
+}

@@ -21,6 +21,14 @@ def _local_embedding(text: str, dims: int) -> list[float]:
     return [float(x) for x in vec / norm]
 
 
+def describe_embeddings() -> dict[str, str | int]:
+    """Which embedding setup is active; recorded with evaluation results."""
+    settings = get_settings()
+    if settings.embedding_api_key:
+        return {"provider": "api", "model": settings.embedding_model, "dims": settings.embedding_dims}
+    return {"provider": "hash-fallback", "model": "sha256-seeded-random", "dims": settings.embedding_dims}
+
+
 def embed_texts(texts: list[str]) -> list[list[float]]:
     settings = get_settings()
     if not settings.embedding_api_key:
