@@ -119,8 +119,7 @@ _PL = {
     "rag_searching": "Szukam w bazie wiedzy…",
     "rag_empty": "Nie znalazłem relevantnych fragmentów w bazie wiedzy. Spróbuj inaczej sformułować pytanie.",
     "unsupported_language": "Asystent obsługuje język polski i angielski. Napisz, proszę, w jednym z nich.",
-    "rag_offline": "Na podstawie dokumentacji: {excerpt}",
-    "rag_sources": "(Źródła: {titles})",
+    "rag_offline": "Na podstawie dokumentacji [1]: {excerpt}",
     "claude_error": "Chwilowo nie mogę połączyć się z modelem AI. Spróbuj ponownie za chwilę.",
 }
 
@@ -138,7 +137,6 @@ _EN = {
     "rag_searching": "Searching the knowledge base…",
     "rag_empty": "I couldn’t find relevant knowledge base snippets. Try rephrasing your question.",
     "unsupported_language": "The assistant supports Polish and English. Please write in one of them.",
-    "rag_offline": "Based on the docs: {excerpt}",
-    "rag_sources": "(Sources: {titles})",
+    "rag_offline": "Based on the docs [1]: {excerpt}",
     "claude_error": "I can’t reach the AI model right now. Please try again in a moment.",
 }

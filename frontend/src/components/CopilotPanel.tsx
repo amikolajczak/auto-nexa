@@ -207,7 +207,9 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
                 {m.sources && m.sources.length > 0 && (
                   <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
                     {m.sources.map((s, idx) => (
-                      <li key={idx}>
+                      // Chats saved before citations had numbers carry no `ref`.
+                      <li key={s.ref ?? idx}>
+                        {s.ref != null && <span className="font-mono text-slate-500">[{s.ref}] </span>}
                         <strong>{s.title}</strong>
                         {s.heading ? ` — ${s.heading}` : ""}: {s.excerpt}
                       </li>

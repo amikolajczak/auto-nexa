@@ -123,6 +123,8 @@ class CopilotTurnRequest(BaseModel):
 
 
 class SourceRef(BaseModel):
+    # Passage number in the context given to the model; answers cite it as [ref].
+    ref: int
     document_id: int
     title: str
     heading: str | None = None

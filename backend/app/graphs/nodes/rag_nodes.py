@@ -1,3 +1,5 @@
+import logging
+import re
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -8,6 +10,11 @@ from app.graphs.state import CopilotState
 from app.llm.claude_client import claude_text, get_anthropic
 from app.rag.embeddings import relevance_threshold
 from app.rag.retrieve import build_context, chunks_to_sources, retrieve_chunks
+
+logger = logging.getLogger(__name__)
+
+_CITATION = re.compile(r"\[(\d+)\]")
+_SPACE_BEFORE_PUNCTUATION = re.compile(r"[ \t]+([.,;:!?])")
 
 
 def retrieve_node(state: CopilotState, db: Session) -> dict[str, Any]:
@@ -63,13 +70,23 @@ def generate_node(state: CopilotState) -> dict[str, Any]:
 
 
 def validate_citations(state: CopilotState) -> dict[str, Any]:
-    lang = answer_language(state)
+    """Keep the answer's [n] markers honest and return only the sources it actually cites.
+
+    Numbers refer to the context passages (SourceRef.ref). A number with no matching passage
+    is a fabricated citation: it is removed from the text and logged. When the answer cites
+    nothing, every passage it was given stays listed, since any of them may have been used.
+    """
     sources = state.get("sources") or []
     message = state.get("assistant_message") or ""
     if not sources:
         return {}
-    if "[" not in message and get_anthropic() is not None:
-        titles = ", ".join(s.title for s in sources[:2])
-        message = f"{message}\n\n{msg(lang, 'rag_sources', titles=titles)}"
-        return {"assistant_message": message}
-    return {}
+    available = {source.ref for source in sources}
+    cited = {int(number) for number in _CITATION.findall(message)}
+    fabricated = cited - available
+    if fabricated:
+        logger.warning('"fabricated_citations","numbers":%s,"available":%s', sorted(fabricated), len(sources))
+        message = _CITATION.sub(lambda m: m.group(0) if int(m.group(1)) in available else "", message)
+        message = _SPACE_BEFORE_PUNCTUATION.sub(r"\1", message).strip()
+    valid = cited & available
+    kept = [source for source in sources if source.ref in valid] if valid else sources
+    return {"assistant_message": message, "sources": kept}
