@@ -393,6 +393,67 @@ export async function copilotTurn(
 }
 
 /** FastAPI errors carry a human-readable `detail` string; fall back to the raw body. */
+/** A failure reported inside the event stream, after the response had already started. */
+export class CopilotStreamError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfter: number | null,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * One copilot turn over Server-Sent Events (ADR 0011). `onText` receives the knowledge-base
+ * answer as it is generated; the returned response is final and its `assistant_message`
+ * replaces the streamed text (citations are validated on the complete answer).
+ */
+export async function copilotTurnStream(
+  token: string | null,
+  payload: Parameters<typeof copilotTurn>[1],
+  onText: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<CopilotResponse> {
+  const res = await fetch(`${API_URL}/api/copilot/turn/stream`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      message: payload.message,
+      thread_id: payload.threadId,
+      lang: payload.lang ?? "pl",
+      draft: sanitizeDraft(payload.draft),
+    }),
+    signal,
+  });
+  // Authentication and rate limiting fail before the stream starts, as plain JSON errors.
+  if (!res.ok || !res.body) throw new Error(await errorDetail(res));
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let boundary: number;
+    while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const event = /^event: (.*)$/m.exec(block)?.[1];
+      const data = /^data: (.*)$/m.exec(block)?.[1];
+      if (!event || data === undefined) continue;
+      const parsed: unknown = JSON.parse(data);
+      if (event === "delta") onText((parsed as { text: string }).text);
+      else if (event === "done") return parsed as CopilotResponse;
+      else if (event === "error") {
+        const failure = parsed as { status: number; detail: string; retry_after: number | null };
+        throw new CopilotStreamError(failure.detail, failure.status, failure.retry_after);
+      }
+    }
+  }
+  throw new Error("The copilot stream ended without a reply.");
+}
+
 async function errorDetail(res: Response): Promise<string> {
   const text = await res.text();
   try {
