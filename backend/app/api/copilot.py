@@ -159,6 +159,12 @@ async def _stream_turn(sessions: SessionFactory, user_id: int, body: CopilotTurn
         failure = _failure(exc, user_id)
         yield _sse("error", {"status": failure.status, "detail": failure.detail, "retry_after": failure.retry_after})
         return
+    except Exception:
+        # The 200 status is already sent, so a bug must still end the stream with an event the
+        # client understands rather than a dropped connection.
+        logger.exception("copilot_stream_failed", user=user_id)
+        yield _sse("error", {"status": 500, "detail": "The copilot failed unexpectedly.", "retry_after": None})
+        return
     finally:
         # The client went away mid-turn: stop the model call; nothing is stored.
         if not task.done():

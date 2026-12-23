@@ -84,6 +84,19 @@ def test_a_model_outage_becomes_an_error_event_and_nothing_is_stored(
     assert db_session.scalar(select(func.count()).select_from(CopilotMessage)) == before
 
 
+def test_an_unexpected_failure_still_ends_the_stream_with_an_error_event(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*args: Any, **kwargs: Any) -> CopilotState:
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr("app.api.copilot.run_copilot", broken)
+
+    assert _events(client) == [
+        ("error", {"status": 500, "detail": "The copilot failed unexpectedly.", "retry_after": None})
+    ]
+
+
 def test_a_completed_streamed_turn_is_stored_and_continues_the_thread(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
