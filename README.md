@@ -14,6 +14,17 @@ copilot runs the same contract on local heuristics. Embeddings are always local.
 
 Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)).
 
+## What to look at
+
+| Area | What is in the repository | Where |
+|---|---|---|
+| Design decisions | Twelve ADRs: the problem, the options considered, the choice and its costs, including choices that were measured and rejected | [Design decisions](#design-decisions), [`docs/decisions/`](docs/decisions/) |
+| Retrieval | Separate Polish and English corpora; the embedding model and chunk format chosen on a 40-question eval (hit@1 0.08 → 0.85); hybrid search implemented, measured worse and kept off | [Retrieval quality](#retrieval-quality), ADRs [0005](docs/decisions/0005-localized-knowledge-base.md)–[0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
+| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices; Haiku passes 46/46 for $0.005 a run | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
+| Data model | NULL means "does not apply", rules spanning fields are CHECK constraints in PostgreSQL, one active listing per VIN as a partial unique index; conversations stored server-side | [Data model](#data-model), ADRs [0008](docs/decisions/0008-listing-integrity-null-and-check.md), [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
+| Scalability | Stateless API, async model path with streamed answers, and what changes at 10× and 100× traffic, with measured costs per request | [`docs/scalability.md`](docs/scalability.md), [ADR 0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
+| Testing | Database tests against real PostgreSQL + pgvector; eval thresholds as a required CI check; Playwright end-to-end tests against the production images | [Quality gate](#quality-gate), [Development](#development) |
+
 ---
 
 ## Quick start
