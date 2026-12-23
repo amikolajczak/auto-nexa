@@ -28,8 +28,19 @@ export default function MyListingsPage() {
       navigate("/login?next=/my-listings", { replace: true });
       return;
     }
-    void load();
-  }, [token, navigate, load]);
+    let cancelled = false;
+    api.fetchMyListings(token).then(
+      (res) => {
+        if (cancelled) return;
+        setItems(res.items);
+        setError(null);
+      },
+      (e) => !cancelled && setError(e instanceof Error ? e.message : String(e)),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [token, navigate]);
 
   async function closeListing(id: number) {
     if (!token) return;

@@ -1,28 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import * as api from "../api/client";
 import { useI18n } from "../i18n";
+
+type Outcome = { ok: boolean; message: string };
 
 export default function VerifyEmailPage() {
   const { t } = useI18n();
   const [params] = useSearchParams();
   const token = params.get("token") || "";
-  const [message, setMessage] = useState(t("auth.verifying"));
-  const [ok, setOk] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // The token is single-use: send it once, even when the effect runs again
+  // (StrictMode remount, language switch).
+  const sentFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setMessage(t("auth.noToken"));
-      return;
-    }
-    api
-      .verifyEmail(token)
-      .then((res) => {
-        setOk(true);
-        setMessage(res.message);
-      })
-      .catch((e) => setMessage(e instanceof Error ? e.message : String(e)));
-  }, [token, t]);
+    if (!token || sentFor.current === token) return;
+    sentFor.current = token;
+    api.verifyEmail(token).then(
+      (res) => setOutcome({ ok: true, message: res.message }),
+      (e) => setOutcome({ ok: false, message: e instanceof Error ? e.message : String(e) }),
+    );
+  }, [token]);
+
+  const ok = outcome?.ok ?? false;
+  const message = !token ? t("auth.noToken") : (outcome?.message ?? t("auth.verifying"));
 
   return (
     <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
