@@ -1,6 +1,7 @@
 """HTTP contract of POST /api/copilot/turn: model failures become explicit statuses."""
 
 from collections.abc import Callable
+from decimal import Decimal
 
 import httpx
 import pytest
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.graphs.i18n_msgs import msg
 from app.llm.contracts import ChatTurn, Intent, LLMOutputError, LLMRefused, LLMUnavailable
 from app.llm.offline import OfflineCopilotModel
-from tests.factories import auth_headers, make_user
+from tests.factories import auth_headers, make_listing, make_user
 
 InstallModel = Callable[[OfflineCopilotModel], None]
 
@@ -74,3 +75,29 @@ def test_successful_turn_returns_typed_fields(client: TestClient, use_model: Ins
     assert body["intent"] == "buy_search"
     assert body["filters"]["fuel"] == "petrol"
     assert body["missing_fields"] == [] and body["sources"] == []
+
+
+def test_copilot_filters_are_the_listings_search_filters(client: TestClient) -> None:
+    # One model for both: the copilot cannot return a filter the listings API does not
+    # accept, and the OpenAPI schema says so (enums included).
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    filters = schemas["CopilotTurnResponse"]["properties"]["filters"]
+
+    assert {"$ref": "#/components/schemas/ListingFilters"} in filters["anyOf"]
+    assert "SearchFilters" not in schemas
+
+
+def test_copilot_filters_search_listings_as_returned(
+    client: TestClient, use_model: InstallModel, db_session: Session
+) -> None:
+    owner = make_user(db_session)
+    wanted = make_listing(db_session, owner, fuel="petrol", year=2021, price=Decimal("90000"))
+    make_listing(db_session, owner, fuel="diesel", year=2021, price=Decimal("90000"))
+    make_listing(db_session, owner, fuel="petrol", year=2018, price=Decimal("90000"))
+    use_model(OfflineCopilotModel())
+
+    filters = _turn(client, "Looking to buy petrol, up to 100k, from 2020").json()["filters"]
+    params = {key: value for key, value in filters.items() if value is not None}
+    found = client.get("/api/listings", params=params).json()
+
+    assert [item["id"] for item in found["items"]] == [wanted.id]

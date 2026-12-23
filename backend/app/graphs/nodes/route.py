@@ -20,7 +20,8 @@ from app.domain.enums import Fuel, VehicleCondition
 from app.graphs.i18n_msgs import field_label, msg
 from app.graphs.state import CopilotState
 from app.llm.contracts import CopilotModel, Intent
-from app.schemas.copilot import ListingDraft, SearchFilters
+from app.schemas.copilot import ListingDraft
+from app.schemas.listing import ListingFilters
 
 REQUIRED_SELL_FIELDS = [
     "make",
@@ -126,7 +127,7 @@ async def buy(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     extracted = await model_from(config).extract_filters(
         state["message"], state.get("history") or [], catalog_hint_for_prompt({}), lang
     )
-    filters = SearchFilters.model_validate(normalize_draft_dict(extracted.model_dump(mode="json", exclude_none=True)))
+    filters = ListingFilters.model_validate(normalize_draft_dict(extracted.model_dump(mode="json", exclude_none=True)))
     return {"intent": Intent.BUY, "filters": filters, "assistant_message": msg(lang, "buy_applied")}
 
 
