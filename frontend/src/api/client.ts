@@ -384,6 +384,17 @@ export async function copilotTurn(
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw new Error(await errorDetail(res));
   return res.json() as Promise<CopilotResponse>;
+}
+
+/** FastAPI errors carry a human-readable `detail` string; fall back to the raw body. */
+async function errorDetail(res: Response): Promise<string> {
+  const text = await res.text();
+  try {
+    const detail = (JSON.parse(text) as { detail?: unknown }).detail;
+    return typeof detail === "string" ? detail : text;
+  } catch {
+    return text;
+  }
 }

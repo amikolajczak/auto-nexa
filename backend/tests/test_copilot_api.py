@@ -1,0 +1,67 @@
+"""HTTP contract of POST /api/copilot/turn: model failures become explicit statuses."""
+
+from collections.abc import Callable
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.graphs.i18n_msgs import msg
+from app.llm.contracts import ChatTurn, Intent, LLMOutputError, LLMRefused, LLMUnavailable
+from app.llm.offline import OfflineCopilotModel
+
+InstallModel = Callable[[OfflineCopilotModel], None]
+
+
+class FailingModel(OfflineCopilotModel):
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+        raise self.error
+
+
+@pytest.fixture
+def use_model(monkeypatch: pytest.MonkeyPatch) -> InstallModel:
+    def install(model: OfflineCopilotModel) -> None:
+        monkeypatch.setattr("app.graphs.copilot_graph.get_copilot_model", lambda: model)
+
+    return install
+
+
+def _turn(client: TestClient, message: str = "Looking to buy petrol") -> httpx.Response:
+    return client.post("/api/copilot/turn", json={"message": message, "lang": "en"})
+
+
+def test_unavailable_model_is_503_with_retry_after(client: TestClient, use_model: InstallModel) -> None:
+    use_model(FailingModel(LLMUnavailable("rate limited", retry_after_seconds=42)))
+
+    res = _turn(client)
+
+    assert res.status_code == 503
+    assert res.headers["Retry-After"] == "42"
+
+
+def test_unusable_output_is_502(client: TestClient, use_model: InstallModel) -> None:
+    use_model(FailingModel(LLMOutputError("cut off")))
+
+    assert _turn(client).status_code == 502
+
+
+def test_refusal_is_a_normal_reply(client: TestClient, use_model: InstallModel) -> None:
+    use_model(FailingModel(LLMRefused("no")))
+
+    res = _turn(client)
+
+    assert res.status_code == 200
+    assert (res.json()["intent"], res.json()["assistant_message"]) == ("other", msg("en", "refused"))
+
+
+def test_successful_turn_returns_typed_fields(client: TestClient, use_model: InstallModel) -> None:
+    use_model(OfflineCopilotModel())
+
+    body = _turn(client, "Looking to buy petrol, up to 100k, from 2020").json()
+
+    assert body["intent"] == "buy_search"
+    assert body["filters"]["fuel"] == "petrol"
+    assert body["missing_fields"] == [] and body["sources"] == []

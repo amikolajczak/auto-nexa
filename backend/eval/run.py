@@ -1,6 +1,7 @@
-"""Eval harness for sell/buy extraction (offline heuristics, or live Claude with EVAL_LIVE=1).
+"""Copilot extraction check: offline heuristics by default, the configured model with EVAL_LIVE=1.
 
-Retrieval quality is measured separately by `python -m eval.retrieval`.
+Uses the production contract (app.llm.contracts.CopilotModel), so the live run exercises the
+same prompts and schemas as the API. Retrieval quality is measured by `python -m eval.retrieval`.
 """
 
 from __future__ import annotations
@@ -9,80 +10,52 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.llm.claude_client import claude_json, stub_response  # noqa: E402
+from app.catalog.resolve import catalog_hint_for_prompt  # noqa: E402
+from app.llm.contracts import CopilotModel  # noqa: E402
+from app.llm.factory import get_copilot_model  # noqa: E402
+from app.llm.offline import OfflineCopilotModel  # noqa: E402
 
 
-def load_json(name: str):
+def load_json(name: str) -> list[dict[str, Any]]:
     return json.loads((Path(__file__).parent / name).read_text(encoding="utf-8"))
 
 
-def score_sell(case: dict, live: bool) -> bool:
-    msg = case["message"]
-    expected = case["expected"]
-    if live:
-        raw = claude_json(
-            "Extract car listing JSON with intent sell_listing.",
-            msg,
-            '{"intent":"sell_listing","listing_draft":{"make":"","model":"","year":0,"fuel":"","price":0}}',
-        )
-        draft = raw.get("listing_draft") or raw
-        intent = raw.get("intent", "sell_listing")
-    else:
-        raw = stub_response(msg)
-        draft = raw.get("listing_draft") or {}
-        intent = raw.get("intent")
-    if intent != expected.get("intent", "sell_listing"):
-        return False
-    for key in ("make", "model", "year", "fuel", "price"):
-        if key in expected and draft.get(key) != expected[key]:
-            return False
-    return True
+def _matches(result: dict[str, Any], expected: dict[str, Any]) -> bool:
+    return all(result.get(key) == value for key, value in expected.items() if key != "intent")
 
 
-def score_buy(case: dict, live: bool) -> bool:
-    msg = case["message"]
-    expected = case["expected"]
-    if live:
-        raw = claude_json(
-            "Extract search filters JSON with intent buy_search.",
-            msg,
-            '{"intent":"buy_search","filters":{"year_min":0,"price_max":0,"fuel":""}}',
-        )
-        filters = raw.get("filters") or {}
-        intent = raw.get("intent")
-    else:
-        raw = stub_response(msg)
-        filters = raw.get("filters") or {}
-        intent = raw.get("intent")
-    if intent != expected.get("intent", "buy_search"):
+def score(model: CopilotModel, case: dict[str, Any], kind: str) -> bool:
+    message, expected = case["message"], case["expected"]
+    if model.classify(message, [], "pl") != expected["intent"]:
         return False
-    for key, val in expected.items():
-        if key == "intent":
-            continue
-        if filters.get(key) != val:
-            return False
-    return True
+    hint = catalog_hint_for_prompt({})
+    extracted: BaseModel = (
+        model.extract_listing(message, [], {}, hint, "pl")
+        if kind == "sell"
+        else model.extract_filters(message, [], hint, "pl")
+    )
+    return _matches(extracted.model_dump(mode="json"), expected)
 
 
 def main() -> None:
     live = os.getenv("EVAL_LIVE", "0") == "1"
-    sell = load_json("sell_cases.json")
-    buy = load_json("buy_cases.json")
-
-    sell_pass = sum(1 for c in sell if score_sell(c, live))
-    buy_pass = sum(1 for c in buy if score_buy(c, live))
-
-    report = {
-        "mode": "live" if live else "stub",
-        "sell": {"passed": sell_pass, "total": len(sell), "rate": sell_pass / len(sell)},
-        "buy": {"passed": buy_pass, "total": len(buy), "rate": buy_pass / len(buy)},
-    }
+    model = get_copilot_model() if live else OfflineCopilotModel()
+    report: dict[str, Any] = {"mode": "live" if live else "offline"}
+    failed = False
+    for kind in ("sell", "buy"):
+        cases = load_json(f"{kind}_cases.json")
+        passed = sum(score(model, case, kind) for case in cases)
+        report[kind] = {"passed": passed, "total": len(cases), "rate": passed / len(cases)}
+        failed |= passed < len(cases)
     print(json.dumps(report, indent=2))
-    if sell_pass < len(sell) or buy_pass < len(buy):
+    if failed:
         sys.exit(1)
 
 

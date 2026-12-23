@@ -78,26 +78,6 @@ def field_label(lang: str | None, field: str) -> str:
     return table.get(field, field.replace("_", " "))
 
 
-def format_field_list(lang: str | None, fields: list[str]) -> str:
-    return ", ".join(field_label(lang, f) for f in fields)
-
-
-def language_instruction(lang: str | None) -> str:
-    if normalize_lang(lang) == "en":
-        return (
-            "Write the assistant_message field in English. "
-            "When asking for missing listing fields, use plain English labels "
-            "(e.g. drivetrain, mileage), never raw JSON keys. "
-            "Keep structured field values (fuel codes, etc.) unchanged."
-        )
-    return (
-        "Write the assistant_message field in Polish. "
-        "When asking for missing listing fields, use Polish labels "
-        "(e.g. napęd, przebieg), never English JSON keys like drivetrain. "
-        "Keep structured field values (fuel codes, etc.) unchanged."
-    )
-
-
 def msg(lang: str | None, key: str, **kwargs: str) -> str:
     code = normalize_lang(lang)
     table = _EN if code == "en" else _PL
@@ -108,35 +88,27 @@ def msg(lang: str | None, key: str, **kwargs: str) -> str:
 _PL = {
     "sell_ask": "Prawie gotowe. Podaj jeszcze: {field}.",
     "sell_ask_choices": "Prawie gotowe. Podaj jeszcze: {field}. Dostępne opcje: {choices}.",
-    "sell_missing": "Brakuje pola: {field}. Podaj proszę {field}.",
     "sell_ready": "Draft oferty gotowy — sprawdź formularz i kliknij „Dodaj ofertę”.",
-    "sell_stub_missing": "Uzupełniam formularz sprzedaży. Brakuje: {fields}",
-    "sell_stub_ready": "Draft gotowy — sprawdź formularz.",
     "buy_applied": "Filtry zastosowane.",
     "buy_stub": "Ustawiam filtry wyszukiwania.",
     "other": "Mogę pomóc wystawić ofertę, ustawić filtry lub odpowiedzieć na FAQ.",
-    "other_stub": "Mogę pomóc wystawić ofertę, ustawić filtry kupna albo odpowiedzieć na pytania z FAQ/regulaminu.",
-    "rag_searching": "Szukam w bazie wiedzy…",
     "rag_empty": "Nie znalazłem relevantnych fragmentów w bazie wiedzy. Spróbuj inaczej sformułować pytanie.",
     "unsupported_language": "Asystent obsługuje język polski i angielski. Napisz, proszę, w jednym z nich.",
+    "refused": (
+        "Nie mogę pomóc w tej sprawie. Mogę wystawić ofertę, ustawić filtry albo odpowiedzieć na pytania o serwis."
+    ),
     "rag_offline": "Na podstawie dokumentacji [1]: {excerpt}",
-    "claude_error": "Chwilowo nie mogę połączyć się z modelem AI. Spróbuj ponownie za chwilę.",
 }
 
 _EN = {
     "sell_ask": "Almost done. Please also provide: {field}.",
     "sell_ask_choices": "Almost done. Please also provide: {field}. Available options: {choices}.",
-    "sell_missing": "Missing field: {field}. Please provide {field}.",
     "sell_ready": "Listing draft is ready — review the form and click “Publish listing”.",
-    "sell_stub_missing": "Filling in the sell form. Still missing: {fields}",
-    "sell_stub_ready": "Draft ready — check the form.",
     "buy_applied": "Filters applied.",
     "buy_stub": "Setting search filters.",
     "other": "I can help you list a car, set buy filters, or answer FAQ questions.",
-    "other_stub": "I can help you create a listing, set buy filters, or answer FAQ/policy questions.",
-    "rag_searching": "Searching the knowledge base…",
     "rag_empty": "I couldn’t find relevant knowledge base snippets. Try rephrasing your question.",
     "unsupported_language": "The assistant supports Polish and English. Please write in one of them.",
+    "refused": "I can’t help with that. I can create a listing, set search filters or answer questions about the site.",
     "rag_offline": "Based on the docs [1]: {excerpt}",
-    "claude_error": "I can’t reach the AI model right now. Please try again in a moment.",
 }
