@@ -15,3 +15,4 @@
 | [0011](0011-async-copilot-and-streamed-answers.md) | Async copilot path, streamed answers over SSE | Accepted |
 | [0012](0012-coded-api-errors-translated-in-the-ui.md) | Coded API errors, translated in the UI | Accepted |
 | [0013](0013-emails-in-the-language-of-the-request.md) | Emails in the language of the request that sends them | Accepted |
+| [0014](0014-copilot-refines-the-current-search.md) | A buy turn refines the current search | Accepted |
