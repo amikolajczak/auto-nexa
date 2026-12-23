@@ -104,13 +104,18 @@ class _MeteredClient:
 @dataclass
 class CaseResult:
     id: str
-    intent_ok: bool
+    intent: str
+    expected_intent: str
     slices: list[str] = field(default_factory=list)
     extraction: bool = False
     expected_facts: int = 0
     matched_facts: int = 0
     wrong: dict[str, Any] = field(default_factory=dict)
     invented: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def intent_ok(self) -> bool:
+        return self.intent == self.expected_intent
 
     @property
     def passed(self) -> bool:
@@ -140,9 +145,8 @@ def slice_report(results: list[CaseResult]) -> dict[str, dict[str, int]]:
 async def run_case(model: CopilotModel, case: dict[str, Any]) -> CaseResult:
     history = [ChatTurn(turn["role"], turn["content"]) for turn in case.get("history", [])]
     expected_intent = Intent(case["intent"])
-    result = CaseResult(
-        case["id"], await model.classify(case["message"], history, "pl") == expected_intent, case_slices(case)
-    )
+    intent = await model.classify(case["message"], history, "pl")
+    result = CaseResult(case["id"], intent.value, expected_intent.value, case_slices(case))
     if expected_intent not in (Intent.SELL, Intent.BUY):
         return result
 
@@ -212,7 +216,12 @@ def main() -> int:
         "usage": vars(usage) if args.live else None,
         "cost_usd": round(cost, 4) if args.live and (cost := usage.cost_usd(model_name)) is not None else None,
         "failures": [
-            {"id": r.id, "intent_ok": r.intent_ok, "wrong": r.wrong, "invented": r.invented}
+            {
+                "id": r.id,
+                "intent": r.intent if r.intent_ok else {"expected": r.expected_intent, "got": r.intent},
+                "wrong": r.wrong,
+                "invented": r.invented,
+            }
             for r in results
             if not r.passed
         ],
