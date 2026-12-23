@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23T15:20:46+00:00",
+  "date": "2026-12-23T16:07:11+00:00",
   "model": "claude-haiku-5-5",
   "retrieval": {
     "mode": "vector",
@@ -11,39 +11,77 @@
   },
   "conversations": 12,
   "turns": 38,
-  "passed": 12,
+  "passed": 11.667,
   "turn_intent_accuracy": 1.0,
   "final_fact_recall": 1.0,
-  "conversations_with_invented_facts": 0,
+  "conversations_with_invented_facts": 0.333,
   "slices": {
     "correction": {
       "conversations": 2,
-      "passed": 2
+      "passed": 2.0
     },
     "distractor": {
       "conversations": 2,
-      "passed": 2
+      "passed": 2.0
     },
     "knowledge": {
       "conversations": 3,
-      "passed": 3
+      "passed": 3.0
     },
     "long": {
       "conversations": 3,
-      "passed": 3
+      "passed": 3.0
     },
     "switch": {
       "conversations": 3,
-      "passed": 3
+      "passed": 3.0
     }
   },
-  "usage": {
-    "calls": 75,
-    "input": 30451,
-    "output": 5337,
-    "cache_write": 11119,
-    "cache_read": 58634
+  "runs": 3,
+  "passed_per_run": [
+    12,
+    12,
+    11
+  ],
+  "turn_intent_accuracy_per_run": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "final_fact_recall_per_run": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "conversations_with_invented_facts_per_run": [
+    0,
+    0,
+    1
+  ],
+  "cost_usd": 0.0205,
+  "cost_usd_per_run": [
+    0.0077,
+    0.0064,
+    0.0064
+  ],
+  "failed_every_run": [],
+  "unstable": {
+    "sell_then_thanks_pl": "2/3"
   },
-  "cost_usd": 0.0077,
-  "failures": []
+  "usage": {
+    "calls": 225,
+    "input": 91211,
+    "output": 15943,
+    "cache_write": 11359,
+    "cache_read": 201788
+  },
+  "failures": [
+    {
+      "run": 3,
+      "id": "sell_then_thanks_pl",
+      "invented": {
+        "seller_type": "private"
+      }
+    }
+  ]
 }

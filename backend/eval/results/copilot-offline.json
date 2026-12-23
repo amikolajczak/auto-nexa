@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-23T15:21:30+00:00",
+  "date": "2026-12-23T16:07:44+00:00",
   "model": "offline",
-  "cases": 48,
+  "cases": 49,
   "passed": 19,
-  "intent_accuracy": 0.729,
-  "fact_recall": 0.531,
+  "intent_accuracy": 0.735,
+  "fact_recall": 0.526,
   "cases_with_invented_facts": 2,
   "slices": {
     "correction": {
@@ -20,7 +20,7 @@
       "passed": 3
     },
     "multi_turn": {
-      "cases": 15,
+      "cases": 16,
       "passed": 9
     },
     "switch": {
@@ -351,6 +351,17 @@
         "got": "other"
       },
       "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "sell_generation_named_by_code_pl",
+      "intent": "sell_listing",
+      "wrong": {
+        "generation": {
+          "expected": "VII (2012-2020)",
+          "got": null
+        }
+      },
       "invented": {}
     },
     {
