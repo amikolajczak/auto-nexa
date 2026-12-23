@@ -6,7 +6,7 @@ Możesz wypełnić formularz ręcznie albo opisać samochód copilota („Sprzed
 
 ## Ile zdjęć mogę dodać?
 
-Maksymalnie 5 zdjęć w formatach JPEG, PNG lub WebP, do 1 MB każde. Zdjęcia są przechowywane w object storage (MinIO/S3), nie w bazie danych.
+Maksymalnie 5 zdjęć w formatach JPEG, PNG lub WebP, do 1 MB każde. Zdjęcia są przechowywane poza bazą danych, na dysku lub w magazynie obiektów zgodnym z S3.
 
 ## Ile mam czasu na edycję ogłoszenia?
 

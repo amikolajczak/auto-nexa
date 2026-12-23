@@ -6,7 +6,7 @@ Adres e-mail konta, treść ogłoszeń, metadane zdjęć (klucz obiektu w storag
 
 ## Przechowywanie
 
-Dane ofert są w PostgreSQL. Pliki zdjęć w MinIO (API zgodne z S3). Hasła są hashowane (bcrypt).
+Dane ofert są w PostgreSQL. Pliki zdjęć są przechowywane poza bazą danych, na dysku serwera lub w magazynie obiektów zgodnym z S3, zależnie od wdrożenia. Hasła są hashowane (bcrypt).
 
 ## Retencja
 

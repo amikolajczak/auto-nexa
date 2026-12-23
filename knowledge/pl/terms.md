@@ -1,8 +1,8 @@
-# Regulamin serwisu Auto Copilot
+# Regulamin serwisu Auto Nexa
 
 ## Postanowienia ogólne
 
-Serwis Auto Copilot umożliwia publikowanie i przeglądanie ogłoszeń sprzedaży samochodów osobowych. Korzystanie z serwisu oznacza akceptację niniejszego regulaminu.
+Serwis Auto Nexa umożliwia publikowanie i przeglądanie ogłoszeń sprzedaży samochodów osobowych. Korzystanie z serwisu oznacza akceptację niniejszego regulaminu.
 
 ## Konta użytkowników
 
