@@ -158,6 +158,7 @@ python -m eval.conversations --check   # whole conversations through the product
 # Live Claude (costs money; about $0.005 and $0.008 per run on Haiku):
 # python -m eval.copilot --live --check --save my-run
 # python -m eval.conversations --live --check --save my-run
+# --runs 3: repeat, report means and how many runs each case passed (costs N times as much)
 ```
 
 On GitHub the live eval runs only by hand: Actions → "Eval (live LLM)" → Run workflow,
