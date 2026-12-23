@@ -20,7 +20,7 @@ Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs
 |---|---|---|
 | Design decisions | Fourteen ADRs: the problem, the options considered, the choice and its costs, including choices that were measured and rejected | [Design decisions](#design-decisions), [`docs/decisions/`](docs/decisions/) |
 | Retrieval | Separate Polish and English corpora; the embedding model and chunk format chosen on a 40-question eval (hit@1 0.08 → 0.85); hybrid search implemented, measured worse and kept off | [Retrieval quality](#retrieval-quality), ADRs [0005](docs/decisions/0005-localized-knowledge-base.md)–[0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
-| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices (Haiku 46/48 for $0.007), and a whole-conversation eval through the production turn that found two defects the single-turn eval missed (Haiku 12/12 after the fix) | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
+| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 49-case eval with multi-turn, correction and injection slices (Haiku 49/49 in each of 3 runs), and a whole-conversation eval through the production turn that found two defects the single-turn eval missed (Haiku 12, 12 and 11 of 12 in the latest runs) | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
 | Data model | NULL means "does not apply", rules spanning fields are CHECK constraints in PostgreSQL, one active listing per VIN as a partial unique index; conversations stored server-side | [Data model](#data-model), ADRs [0008](docs/decisions/0008-listing-integrity-null-and-check.md), [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
 | Scalability | Stateless API, async model path with streamed answers, and what changes at 10× and 100× traffic, with measured costs per request | [`docs/scalability.md`](docs/scalability.md), [ADR 0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
 | Testing | Database tests against real PostgreSQL + pgvector; eval thresholds as a required CI check; Playwright end-to-end tests against the production images | [Quality gate](#quality-gate), [Development](#development) |
@@ -209,7 +209,7 @@ unrelated passage. Raw results: [`backend/eval/results/`](backend/eval/results/)
 
 ## Copilot quality
 
-Measured with `python -m eval.copilot` on 48 cases: Polish and English, all four intents,
+Measured with `python -m eval.copilot` on 49 cases: Polish and English, all four intents,
 follow-ups that need the conversation history, a prompt-injection attempt and messages that
 state nothing. Harder cases are tagged and reported as slices:
 
@@ -225,12 +225,25 @@ is invented.
 
 | Model | Cases passed | Multi-turn | Corrections | Intent accuracy | Fact recall | Invented facts | Cost of the run |
 |---|---|---|---|---|---|---|---|
-| Offline heuristics | 19 / 48 | 9 / 15 | 3 / 6 | 0.73 | 0.53 | 2 cases | – |
-| Claude Haiku 5.5 | **46 / 48** | **14 / 15** | **5 / 6** | **1.00** | **1.00** | 2 | $0.007 |
+| Offline heuristics | 19 / 49 | 9 / 16 | 3 / 6 | 0.74 | 0.53 | 2 cases | – |
+| Claude Haiku 5.5, 3 runs | **49 / 49** every run | **16 / 16** | **6 / 6** | **1.00** | **1.00** | **0** | $0.006 per run |
 
-Live runs vary. In the latest run the two failures were invented facts that earlier runs
-did not produce: `offer_type: sale` read from "I want to sell", and a guessed generation.
-Both cases passed in the run before it.
+Live answers vary between runs, so the live eval runs several times (`--runs N`) and reports
+the mean and, per case, how many runs it passed. Before the last change, two cases passed in
+one run and failed in the next:
+
+- **a generation guessed from the year** for a Ford Focus from 2018, a year in which two
+  generations overlap;
+- `offer_type: sale` read from "I want to sell". That is stated, not invented, and the case
+  now allows it.
+
+The first fix described `generation` as "only if the user named it, never from the year".
+Single-turn cases then passed 48 of 48 five times. The conversation eval caught a
+regression: the model now also dropped generations the user did name ("Golf VII", "serii 3
+F30"), and 3 of 12 conversations failed. The final version asks for the generation "in any
+form ('VII', 'F30', 'Mk7')". Code also fills in a generation code that the message names
+when the extraction left it out, as it already did for make and model. A single-turn case
+that answers the copilot's question with just "VII" now guards against the regression.
 
 The first live run of the harder cases passed 44 of 46. One failure was a real misroute
 ("thanks, that's all" after a finished draft was not classified as `other`), fixed in the
@@ -250,9 +263,12 @@ next.
 
 | Model | Conversations passed | Turn intent accuracy | Final fact recall | With invented facts | Cost of the run |
 |---|---|---|---|---|---|
-| Offline heuristics | 0 / 12 | 0.74 | 0.27 | 0 | – |
+| Offline heuristics | 0 / 12 | 0.74 | 0.30 | 0 | – |
 | Claude Haiku 5.5, first run | 10 / 12 | 1.00 | 0.97 | 1 | $0.008 |
-| Claude Haiku 5.5, after the search fix | **12 / 12** | **1.00** | **1.00** | **0** | $0.008 |
+| Claude Haiku 5.5, current, 3 runs | **12, 12, 11** | **1.00** | **1.00** | 1 run of 3 | $0.007 per run |
+
+The one failure in the current runs is `seller_type: private`, invented in one run of three
+for a seller who did not say whether they are a private person or a company.
 
 The first run found two defects that the single-turn eval missed:
 
@@ -263,8 +279,18 @@ The first run found two defects that the single-turn eval missed:
 - **A purchase price was taken for the asking price.** "I paid 52,000 for it" became the price
   of the listing. It happened in one of two runs. Fixed in the extraction contract: `price` is
   described as the price asked now, "not what they paid for it". Two single-turn cases with
-  only a purchase price were added. They pass in both live single-turn runs since, and
-  the conversation eval has passed 12 of 12 in both runs since.
+  only a purchase price were added and have passed in every live run since.
+
+**Errors like these can still happen.** A language model does not answer the same way every
+time, and an eval only measures how often it goes wrong. For that reason the copilot never
+acts on its own:
+
+- it fills in the sell form, and the listing is created only when the user has reviewed
+  every field and clicked "Publish listing";
+- it sets the search filters, which the user can see and change in the search form.
+
+A fact the model got wrong, such as an invented seller type, is visible in the form before
+anything is saved.
 
 ### Quality gate
 
@@ -323,12 +349,13 @@ FastAPI's 422 list, with the code in each issue's `type` ([ADR 0012](docs/decisi
 
 ## Known limitations
 
-- The copilot eval set (48 cases) is passed almost in full by Haiku, so it catches regressions but
+- The copilot eval set (49 cases) is passed in full by Haiku, so it catches regressions but
   cannot rank stronger models. The conversation eval is small (12 conversations), so it
   finds defects rather than ranking models.
-- Live results vary from run to run (two of 48 single-turn cases differ between runs), and
-  each figure here comes from one run. Repeated runs with a pass rate per case would rank
-  models more reliably than single runs.
+- A few runs separate unstable cases from failing ones, but they are not a statistical
+  test. The model's sampling cannot be fixed: Haiku 5.5 rejects a non-default temperature.
+  The copilot therefore only prepares drafts and filters, and every listing is published by
+  the user after reviewing the form.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
 - The knowledge base is small (five documents per language); metric differences of a few
