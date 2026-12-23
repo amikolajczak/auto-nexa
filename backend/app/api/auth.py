@@ -85,7 +85,9 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
     db.add(user)
     db.commit()
 
-    send_verification_email(to=user.email, first_name=user.first_name, verify_url=_verify_url(token))
+    send_verification_email(
+        to=user.email, first_name=user.first_name, verify_url=_verify_url(token), language=body.language
+    )
 
     return RegisterResponse(
         message="Account created. Confirm your email address before logging in.",
@@ -137,7 +139,7 @@ def resend_verification(body: ResendVerificationRequest, db: Session = Depends(g
     user.email_verify_expires = _utcnow() + timedelta(hours=24)
     db.commit()
     url = _verify_url(token)
-    send_verification_email(to=user.email, first_name=user.first_name, verify_url=url)
+    send_verification_email(to=user.email, first_name=user.first_name, verify_url=url, language=body.language)
     return generic
 
 
@@ -153,7 +155,7 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)) 
     user.password_reset_expires = _utcnow() + timedelta(hours=1)
     db.commit()
     url = _reset_url(token)
-    send_password_reset_email(to=user.email, first_name=user.first_name, reset_url=url)
+    send_password_reset_email(to=user.email, first_name=user.first_name, reset_url=url, language=body.language)
     return generic
 
 

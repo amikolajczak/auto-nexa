@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.core.security import BCRYPT_MAX_PASSWORD_BYTES
+from app.rag.languages import DEFAULT_LANGUAGE, Language
 from app.schemas.rules import ValidationCode, rule, violations
 
 
@@ -39,6 +40,7 @@ class RegisterRequest(BaseModel):
     phone: str = Field(min_length=7, max_length=32)
     password: NewPassword
     password_confirm: str = Field(min_length=8, max_length=128)
+    language: Language = Field(DEFAULT_LANGUAGE, description="UI language; the email is sent in it (ADR 0013).")
 
     @field_validator("phone")
     @classmethod
@@ -85,6 +87,7 @@ class MessageResponse(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+    language: Language = Field(DEFAULT_LANGUAGE, description="UI language; the email is sent in it (ADR 0013).")
 
 
 class ResetPasswordRequest(BaseModel):
@@ -105,6 +108,7 @@ class ResetPasswordRequest(BaseModel):
 
 class ResendVerificationRequest(BaseModel):
     email: EmailStr
+    language: Language = Field(DEFAULT_LANGUAGE, description="UI language; the email is sent in it (ADR 0013).")
 
 
 class UserOut(BaseModel):

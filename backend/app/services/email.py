@@ -7,6 +7,7 @@ from email.message import EmailMessage
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.rag.languages import Language
 
 logger = get_logger(__name__)
 
@@ -34,27 +35,47 @@ def send_email(*, to: str, subject: str, body: str) -> None:
     logger.info("email_sent", to=to, subject=subject)
 
 
-def send_verification_email(*, to: str, first_name: str, verify_url: str) -> None:
-    send_email(
-        to=to,
-        subject="Potwierdź konto Auto Nexa",
-        body=(
-            f"Cześć {first_name},\n\n"
-            f"Kliknij link, aby potwierdzić rejestrację:\n{verify_url}\n\n"
-            f"Link jest ważny przez 24 godziny.\n\n"
-            f"— Auto Nexa"
-        ),
-    )
+# Emails go out in the language of the request that sends them: the UI's language at the
+# moment the user asked for the link (ADR 0013).
+_VERIFICATION: dict[Language, tuple[str, str]] = {
+    "pl": (
+        "Potwierdź konto Auto Nexa",
+        "Cześć {name},\n\nKliknij link, aby potwierdzić rejestrację:\n{url}\n\n"
+        "Link jest ważny przez 24 godziny.\n\n— Auto Nexa",
+    ),
+    "en": (
+        "Confirm your Auto Nexa account",
+        "Hi {name},\n\nClick the link to confirm your registration:\n{url}\n\n"
+        "The link is valid for 24 hours.\n\n— Auto Nexa",
+    ),
+}
+
+_PASSWORD_RESET: dict[Language, tuple[str, str]] = {
+    "pl": (
+        "Reset hasła Auto Nexa",
+        "Cześć {name},\n\nKliknij link, aby ustawić nowe hasło:\n{url}\n\n"
+        "Link jest ważny przez 1 godzinę. Jeśli nie prosiłeś o reset, zignoruj tę wiadomość.\n\n— Auto Nexa",
+    ),
+    "en": (
+        "Reset your Auto Nexa password",
+        "Hi {name},\n\nClick the link to set a new password:\n{url}\n\n"
+        "The link is valid for 1 hour. If you did not ask for a reset, ignore this message.\n\n— Auto Nexa",
+    ),
+}
+
+_ANONYMOUS: dict[Language, str] = {"pl": "użytkowniku", "en": "there"}
 
 
-def send_password_reset_email(*, to: str, first_name: str, reset_url: str) -> None:
-    send_email(
-        to=to,
-        subject="Reset hasła Auto Nexa",
-        body=(
-            f"Cześć {first_name or 'użytkowniku'},\n\n"
-            f"Kliknij link, aby ustawić nowe hasło:\n{reset_url}\n\n"
-            f"Link jest ważny przez 1 godzinę. Jeśli nie prosiłeś o reset, zignoruj tę wiadomość.\n\n"
-            f"— Auto Nexa"
-        ),
-    )
+def _send_template(
+    template: dict[Language, tuple[str, str]], *, to: str, first_name: str, url: str, language: Language
+) -> None:
+    subject, body = template[language]
+    send_email(to=to, subject=subject, body=body.format(name=first_name or _ANONYMOUS[language], url=url))
+
+
+def send_verification_email(*, to: str, first_name: str, verify_url: str, language: Language) -> None:
+    _send_template(_VERIFICATION, to=to, first_name=first_name, url=verify_url, language=language)
+
+
+def send_password_reset_email(*, to: str, first_name: str, reset_url: str, language: Language) -> None:
+    _send_template(_PASSWORD_RESET, to=to, first_name=first_name, url=reset_url, language=language)
