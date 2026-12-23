@@ -39,6 +39,7 @@ from app.llm.claude_client import get_anthropic  # noqa: E402
 from app.llm.contracts import ChatTurn, CopilotModel, Intent  # noqa: E402
 from app.llm.offline import OfflineCopilotModel  # noqa: E402
 from eval import gate  # noqa: E402
+from eval.repeat import combine  # noqa: E402
 
 CASES = Path(__file__).parent / "copilot_cases.json"
 RESULTS = Path(__file__).parent / "results"
@@ -180,31 +181,10 @@ async def _run_all(model: CopilotModel, cases: list[dict[str, Any]]) -> list[Cas
     return [await run_case(model, case) for case in cases]
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--live", action="store_true", help="call the API (costs money)")
-    parser.add_argument("--model", help="model id for --live (default: COPILOT_MODEL)")
-    parser.add_argument("--save", metavar="NAME", help="write results/copilot-NAME.json")
-    parser.add_argument("--check", action="store_true", help="exit 1 below the minimums in eval/thresholds.json")
-    args = parser.parse_args()
-    setup_logging("console", stream=sys.stderr)
-
-    usage = Usage()
-    model_name = "offline"
-    model: CopilotModel = OfflineCopilotModel()
-    if args.live:
-        client = get_anthropic()
-        if client is None:
-            parser.error("--live needs ANTHROPIC_API_KEY")
-        model_name = args.model or get_settings().copilot_model
-        model = AnthropicCopilotModel(_MeteredClient(client, usage), model_name)  # type: ignore[arg-type]
-
-    cases = json.loads(CASES.read_text(encoding="utf-8"))
-    results = asyncio.run(_run_all(model, cases))
-
+def build_report(results: list[CaseResult], model_name: str, usage: Usage | None) -> dict[str, Any]:
     extraction = [r for r in results if r.extraction]
     expected_facts = sum(r.expected_facts for r in extraction)
-    report: dict[str, Any] = {
+    return {
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "model": model_name,
         "cases": len(results),
@@ -213,8 +193,8 @@ def main() -> int:
         "fact_recall": round(sum(r.matched_facts for r in extraction) / expected_facts, 3) if expected_facts else None,
         "cases_with_invented_facts": sum(bool(r.invented) for r in extraction),
         "slices": slice_report(results),
-        "usage": vars(usage) if args.live else None,
-        "cost_usd": round(cost, 4) if args.live and (cost := usage.cost_usd(model_name)) is not None else None,
+        "usage": vars(usage) if usage else None,
+        "cost_usd": round(cost, 4) if usage and (cost := usage.cost_usd(model_name)) is not None else None,
         "failures": [
             {
                 "id": r.id,
@@ -226,6 +206,35 @@ def main() -> int:
             if not r.passed
         ],
     }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--live", action="store_true", help="call the API (costs money)")
+    parser.add_argument("--model", help="model id for --live (default: COPILOT_MODEL)")
+    parser.add_argument("--save", metavar="NAME", help="write results/copilot-NAME.json")
+    parser.add_argument("--check", action="store_true", help="exit 1 below the minimums in eval/thresholds.json")
+    parser.add_argument("--runs", type=int, default=1, help="repeat N times; report means and a pass rate per case")
+    args = parser.parse_args()
+    setup_logging("console", stream=sys.stderr)
+
+    model_name = (args.model or get_settings().copilot_model) if args.live else "offline"
+    client = get_anthropic() if args.live else None
+    if args.live and client is None:
+        parser.error("--live needs ANTHROPIC_API_KEY")
+
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
+    reports = []
+    for _ in range(args.runs):
+        # Usage is counted per run, so each run reports its own cost.
+        usage = Usage() if args.live else None
+        model: CopilotModel = (
+            AnthropicCopilotModel(_MeteredClient(client, usage), model_name)  # type: ignore[arg-type]
+            if usage is not None
+            else OfflineCopilotModel()
+        )
+        reports.append(build_report(asyncio.run(_run_all(model, cases)), model_name, usage))
+    report = combine(reports, [case["id"] for case in cases])
     output = json.dumps(report, indent=2, ensure_ascii=False)
     print(output)
     if args.save:

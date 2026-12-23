@@ -37,7 +37,7 @@ def _copilot(report: dict[str, Any]) -> list[str]:
         f"| {report['passed']} / {report['cases']} | {report['intent_accuracy']} | {report['fact_recall']} "
         f"| {report['cases_with_invented_facts']} | {f'${cost}' if cost is not None else '-'} |",
     ]
-    failed = [failure["id"] for failure in report.get("failures", [])]
+    failed = list(dict.fromkeys(failure["id"] for failure in report.get("failures", [])))  # once per case
     if failed:
         lines += ["", f"Failed cases: {', '.join(failed)}"]
     return lines
@@ -54,16 +54,29 @@ def _conversations(report: dict[str, Any]) -> list[str]:
         f"| {report['final_fact_recall']} | {report['conversations_with_invented_facts']} "
         f"| {f'${cost}' if cost is not None else '-'} |",
     ]
-    failed = [failure["id"] for failure in report.get("failures", [])]
+    failed = list(dict.fromkeys(failure["id"] for failure in report.get("failures", [])))  # once per case
     if failed:
         lines += ["", f"Failed conversations: {', '.join(failed)}"]
+    return lines
+
+
+def _stability(report: dict[str, Any]) -> list[str]:
+    """For a report over several runs: which cases did not pass every time."""
+    if report.get("runs", 1) == 1:
+        return []
+    lines = ["", f"{report['runs']} runs; metrics are means."]
+    if report["unstable"]:
+        lines.append("Unstable: " + ", ".join(f"{case} ({rate})" for case, rate in report["unstable"].items()))
+    if report["failed_every_run"]:
+        lines.append("Failed every run: " + ", ".join(report["failed_every_run"]))
     return lines
 
 
 def _render(report: dict[str, Any]) -> list[str]:
     if "scenarios" in report:
         return _retrieval(report)
-    return _conversations(report) if "conversations" in report else _copilot(report)
+    lines = _conversations(report) if "conversations" in report else _copilot(report)
+    return lines + _stability(report)
 
 
 def main(paths: list[str]) -> int:

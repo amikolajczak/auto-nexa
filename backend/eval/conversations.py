@@ -54,6 +54,7 @@ from app.schemas.listing import ListingFilters  # noqa: E402
 from app.services.copilot_turns import run_turn  # noqa: E402
 from eval import gate  # noqa: E402
 from eval.copilot import Usage, _MeteredClient  # noqa: E402
+from eval.repeat import combine  # noqa: E402
 from eval.retrieval import knowledge_dir  # noqa: E402
 
 CASES = Path(__file__).parent / "conversation_cases.json"
@@ -236,22 +237,27 @@ def main() -> int:
     parser.add_argument("--model", help="model id for --live (default: COPILOT_MODEL)")
     parser.add_argument("--save", metavar="NAME", help="write results/conversations-NAME.json")
     parser.add_argument("--check", action="store_true", help="exit 1 below the minimums in eval/thresholds.json")
+    parser.add_argument("--runs", type=int, default=1, help="repeat N times; report means and a pass rate per case")
     args = parser.parse_args()
     setup_logging("console", stream=sys.stderr)
 
-    usage: Usage | None = None
-    model_name = "offline"
-    model: CopilotModel = OfflineCopilotModel()
-    if args.live:
-        client = get_anthropic()
-        if client is None:
-            parser.error("--live needs ANTHROPIC_API_KEY")
-        usage = Usage()
-        model_name = args.model or get_settings().copilot_model
-        model = AnthropicCopilotModel(_MeteredClient(client, usage), model_name)  # type: ignore[arg-type]
+    model_name = (args.model or get_settings().copilot_model) if args.live else "offline"
+    client = get_anthropic() if args.live else None
+    if args.live and client is None:
+        parser.error("--live needs ANTHROPIC_API_KEY")
 
     cases = json.loads(CASES.read_text(encoding="utf-8"))
-    output = json.dumps(report(evaluate(model, cases), model_name, usage), indent=2, ensure_ascii=False)
+    reports = []
+    for _ in range(args.runs):
+        # Usage is counted per run, so each run reports its own cost.
+        usage = Usage() if args.live else None
+        model: CopilotModel = (
+            AnthropicCopilotModel(_MeteredClient(client, usage), model_name)  # type: ignore[arg-type]
+            if usage is not None
+            else OfflineCopilotModel()
+        )
+        reports.append(report(evaluate(model, cases), model_name, usage))
+    output = json.dumps(combine(reports, [case["id"] for case in cases]), indent=2, ensure_ascii=False)
     print(output)
     if args.save:
         RESULTS.mkdir(exist_ok=True)
