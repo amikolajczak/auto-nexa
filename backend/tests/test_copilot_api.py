@@ -80,10 +80,14 @@ def test_successful_turn_returns_typed_fields(client: TestClient, use_model: Ins
 def test_copilot_filters_are_the_listings_search_filters(client: TestClient) -> None:
     # One model for both: the copilot cannot return a filter the listings API does not
     # accept, and the OpenAPI schema says so (enums included).
+    # The search sent in and the filters returned are the same model; OpenAPI lists its
+    # request and response forms separately (a Decimal is a string on the way out).
     schemas = client.get("/openapi.json").json()["components"]["schemas"]
-    filters = schemas["CopilotTurnResponse"]["properties"]["filters"]
+    returned = schemas["CopilotTurnResponse"]["properties"]["filters"]
+    sent = schemas["CopilotTurnRequest"]["properties"]["search"]
 
-    assert {"$ref": "#/components/schemas/ListingFilters"} in filters["anyOf"]
+    assert {"$ref": "#/components/schemas/ListingFilters-Output"} in returned["anyOf"]
+    assert {"$ref": "#/components/schemas/ListingFilters-Input"} in sent["anyOf"]
     assert "SearchFilters" not in schemas
 
 
@@ -101,3 +105,15 @@ def test_copilot_filters_search_listings_as_returned(
     found = client.get("/api/listings", params=params).json()
 
     assert [item["id"] for item in found["items"]] == [wanted.id]
+
+
+def test_a_buy_turn_refines_the_search_the_client_sends(client: TestClient, use_model: InstallModel) -> None:
+    use_model(OfflineCopilotModel())
+
+    res = client.post(
+        "/api/copilot/turn",
+        json={"message": "Looking to buy petrol", "lang": "en", "search": {"body_type": "kombi", "price_max": 60000}},
+    )
+
+    filters = {key: value for key, value in res.json()["filters"].items() if value is not None}
+    assert filters == {"body_type": "kombi", "price_max": "60000", "fuel": "petrol"}

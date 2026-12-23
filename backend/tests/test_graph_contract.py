@@ -7,12 +7,13 @@ from typing import cast
 import pytest
 from sqlalchemy.orm import Session
 
-from app.domain.enums import Fuel
+from app.domain.enums import BodyType, Fuel, Transmission
 from app.graphs.copilot_graph import run_copilot
 from app.graphs.i18n_msgs import msg
 from app.graphs.state import CopilotState
 from app.llm.contracts import ChatTurn, FilterExtraction, Intent, ListingFacts, LLMRefused, LLMUnavailable, TextSink
 from app.schemas.copilot import ListingDraft
+from app.schemas.listing import ListingFilters
 
 
 @dataclass
@@ -78,6 +79,24 @@ def test_buy_turns_extracted_criteria_into_filters() -> None:
     assert filters is not None
     assert (filters.fuel, filters.price_max) == ("petrol", 100_000)
     assert result["assistant_message"] == msg("en", "buy_applied")
+
+
+def test_buy_refines_the_current_search_instead_of_replacing_it() -> None:
+    # "2017 or newer, automatic" after "diesel estate under 60k": only the new criteria are stated.
+    model = ScriptedModel(Intent.BUY, filters=FilterExtraction(year_min=2017, transmission=Transmission.AUTOMATIC))
+    current = ListingFilters(fuel=Fuel.DIESEL, body_type=BodyType.KOMBI, price_max=60_000, year_min=2010)
+
+    result = _run(model, "2017 or newer, automatic", search=current)
+
+    filters = result["filters"]
+    assert filters is not None
+    assert filters.model_dump(exclude_none=True) == {
+        "fuel": "diesel",
+        "body_type": "kombi",
+        "price_max": 60_000,
+        "year_min": 2017,  # a criterion the user restates replaces the old one
+        "transmission": "automatic",
+    }
 
 
 def test_other_intent_gets_the_help_message_without_extraction() -> None:

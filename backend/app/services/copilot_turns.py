@@ -16,6 +16,7 @@ from app.graphs.i18n_msgs import msg
 from app.graphs.state import CopilotState
 from app.llm.contracts import CopilotModel, Intent, LLMRefused, TextSink
 from app.schemas.copilot import ListingDraft
+from app.schemas.listing import ListingFilters
 from app.services.copilot_threads import open_thread, recent_turns, record_turn
 
 logger = get_logger(__name__)
@@ -36,6 +37,7 @@ async def run_turn(
     message: str,
     draft: ListingDraft | None,
     lang: str,
+    search: ListingFilters | None = None,
     model: CopilotModel | None = None,
     on_text: TextSink | None = None,
 ) -> TurnOutcome:
@@ -45,7 +47,7 @@ async def run_turn(
     """
     thread = await asyncio.to_thread(open_thread, db, thread_id, user_id)
     history = await asyncio.to_thread(recent_turns, db, thread)
-    state: CopilotState = {"message": message, "history": history, "draft": draft, "lang": lang}
+    state: CopilotState = {"message": message, "history": history, "draft": draft, "search": search, "lang": lang}
     result: CopilotState
     try:
         result = await run_copilot(db, state, model=model, on_text=on_text)
