@@ -195,17 +195,29 @@ unrelated passage. Raw results: [`backend/eval/results/`](backend/eval/results/)
 
 ## Copilot quality
 
-Measured with `python -m eval.copilot` on 32 cases: Polish and English, all four intents,
+Measured with `python -m eval.copilot` on 46 cases: Polish and English, all four intents,
 follow-ups that need the conversation history, a prompt-injection attempt and messages that
-state nothing. A case passes when the intent is right, every expected fact matches and
-nothing unstated is invented.
+state nothing. Harder cases are tagged and reported as slices:
 
-| Model | Cases passed | Intent accuracy | Fact recall | Invented facts | Cost of the run |
-|---|---|---|---|---|---|
-| Offline heuristics | 13 / 32 | 0.69 | 0.51 | 2 cases | – |
-| Claude Haiku 5.5 | **32 / 32** | **1.00** | **1.00** | **0** | $0.004 |
+- **correction**: the user corrects a fact, in a follow-up or within one message;
+- **long**: conversations of six to ten turns, including replies to questions asked more
+  turns ago than the model sees;
+- **switch**: a knowledge question in the middle of a listing, resuming after it, switching
+  from selling to buying;
+- **distractor**: numbers that are not listing facts (a purchase price, "no price yet").
 
-Haiku passes the whole set, so it is a regression check rather than a model ranking; see
+A case passes when the intent is right, every expected fact matches and nothing unstated
+is invented.
+
+| Model | Cases passed | Multi-turn | Corrections | Intent accuracy | Fact recall | Invented facts | Cost of the run |
+|---|---|---|---|---|---|---|---|
+| Offline heuristics | 19 / 46 | 9 / 15 | 3 / 6 | 0.72 | 0.52 | 2 cases | – |
+| Claude Haiku 5.5 | **46 / 46** | **15 / 15** | **6 / 6** | **1.00** | **1.00** | **0** | $0.005 |
+
+The first live run of the harder cases passed 44 of 46. One failure was a real misroute
+("thanks, that's all" after a finished draft was not classified as `other`), fixed in the
+intent description. The other was a case that did not allow facts implied by the conversation.
+Raw reports: [`backend/eval/results/`](backend/eval/results/); see
 [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md).
 
 ### Quality gate
@@ -258,8 +270,9 @@ both production images;
 
 ## Known limitations
 
-- The copilot eval set (32 cases) is saturated by Haiku: it catches regressions but cannot
-  rank stronger models. Long conversations and self-corrections are not covered yet.
+- The copilot eval set (46 cases) is passed in full by Haiku, so it catches regressions but
+  cannot rank stronger models. It scores single turns given a history; whole conversations
+  run through the graph (draft merging, thread storage) are covered by tests, not measured.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
 - No payments or buyer-seller messaging.

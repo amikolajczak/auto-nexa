@@ -1,17 +1,40 @@
 {
+  "date": "2026-12-23T12:01:51+00:00",
   "model": "claude-haiku-5-5",
-  "cases": 32,
-  "passed": 32,
+  "cases": 46,
+  "passed": 46,
   "intent_accuracy": 1.0,
   "fact_recall": 1.0,
   "cases_with_invented_facts": 0,
-  "usage": {
-    "calls": 54,
-    "input": 16754,
-    "output": 2266,
-    "cache_write": 8601,
-    "cache_read": 33912
+  "slices": {
+    "correction": {
+      "cases": 6,
+      "passed": 6
+    },
+    "distractor": {
+      "cases": 2,
+      "passed": 2
+    },
+    "long": {
+      "cases": 7,
+      "passed": 7
+    },
+    "multi_turn": {
+      "cases": 15,
+      "passed": 15
+    },
+    "switch": {
+      "cases": 3,
+      "passed": 3
+    }
   },
-  "cost_usd": 0.0042,
+  "usage": {
+    "calls": 80,
+    "input": 28009,
+    "output": 3490,
+    "cache_write": 0,
+    "cache_read": 66827
+  },
+  "cost_usd": 0.0052,
   "failures": []
 }

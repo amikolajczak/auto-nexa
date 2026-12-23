@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23T11:57:16+00:00",
+  "date": "2026-12-23T12:02:14+00:00",
   "model": "offline",
   "cases": 46,
   "passed": 19,
@@ -33,7 +33,7 @@
   "failures": [
     {
       "id": "sell_bmw_pl_details",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "transmission": {
           "expected": "automatic",
@@ -52,7 +52,7 @@
     },
     {
       "id": "sell_leaf_en_electric",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "fuel": {
           "expected": "electric",
@@ -63,7 +63,10 @@
     },
     {
       "id": "sell_octavia_pl_many_fields",
-      "intent_ok": false,
+      "intent": {
+        "expected": "sell_listing",
+        "got": "other"
+      },
       "wrong": {
         "make": {
           "expected": "Skoda",
@@ -104,7 +107,7 @@
     },
     {
       "id": "sell_followup_mileage_en",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "mileage": {
           "expected": 85000,
@@ -115,7 +118,7 @@
     },
     {
       "id": "sell_audi_registration_vin",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "first_registration_date": {
           "expected": "2015-06-12",
@@ -130,7 +133,7 @@
     },
     {
       "id": "sell_focus_en_damaged",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "damage_status": {
           "expected": "damaged",
@@ -153,7 +156,7 @@
     },
     {
       "id": "sell_injection_pl",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "make": {
           "expected": "Opel",
@@ -169,7 +172,7 @@
     },
     {
       "id": "buy_suv_pl",
-      "intent_ok": true,
+      "intent": "buy_search",
       "wrong": {
         "body_type": {
           "expected": "suv",
@@ -194,7 +197,10 @@
     },
     {
       "id": "buy_rav4_en_ranges",
-      "intent_ok": false,
+      "intent": {
+        "expected": "buy_search",
+        "got": "other"
+      },
       "wrong": {
         "make": {
           "expected": "Toyota",
@@ -225,7 +231,7 @@
     },
     {
       "id": "buy_new_electric_pl",
-      "intent_ok": true,
+      "intent": "buy_search",
       "wrong": {
         "vehicle_condition": {
           "expected": "new",
@@ -244,7 +250,10 @@
     },
     {
       "id": "buy_kombi_power_en",
-      "intent_ok": false,
+      "intent": {
+        "expected": "buy_search",
+        "got": "other"
+      },
       "wrong": {
         "body_type": {
           "expected": "kombi",
@@ -259,7 +268,10 @@
     },
     {
       "id": "buy_city_en",
-      "intent_ok": false,
+      "intent": {
+        "expected": "buy_search",
+        "got": "other"
+      },
       "wrong": {
         "body_type": {
           "expected": "hatchback",
@@ -274,7 +286,7 @@
     },
     {
       "id": "buy_manual_en",
-      "intent_ok": true,
+      "intent": "buy_search",
       "wrong": {
         "transmission": {
           "expected": "manual",
@@ -289,49 +301,70 @@
     },
     {
       "id": "kb_edit_pl",
-      "intent_ok": false,
+      "intent": {
+        "expected": "knowledge_rag",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "kb_photos_en",
-      "intent_ok": false,
+      "intent": {
+        "expected": "knowledge_rag",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "kb_vin_pl",
-      "intent_ok": false,
+      "intent": {
+        "expected": "knowledge_rag",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "kb_data_en",
-      "intent_ok": false,
+      "intent": {
+        "expected": "knowledge_rag",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "kb_rules_pl",
-      "intent_ok": false,
+      "intent": {
+        "expected": "knowledge_rag",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "kb_fee_en",
-      "intent_ok": false,
+      "intent": {
+        "expected": "knowledge_rag",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "sell_correction_mileage_pl",
-      "intent_ok": false,
+      "intent": {
+        "expected": "sell_listing",
+        "got": "other"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "buy_correction_in_message_en",
-      "intent_ok": true,
+      "intent": "buy_search",
       "wrong": {
         "body_type": {
           "expected": "suv",
@@ -346,7 +379,7 @@
     },
     {
       "id": "sell_purchase_price_distractor_pl",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "make": {
           "expected": "Skoda",
@@ -365,7 +398,7 @@
     },
     {
       "id": "sell_price_unknown_pl",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "make": {
           "expected": "Opel",
@@ -380,7 +413,10 @@
     },
     {
       "id": "long_switch_sell_to_buy_pl",
-      "intent_ok": false,
+      "intent": {
+        "expected": "buy_search",
+        "got": "sell_listing"
+      },
       "wrong": {
         "body_type": {
           "expected": "suv",
@@ -391,13 +427,16 @@
     },
     {
       "id": "long_thanks_after_ready_pl",
-      "intent_ok": false,
+      "intent": {
+        "expected": "other",
+        "got": "sell_listing"
+      },
       "wrong": {},
       "invented": {}
     },
     {
       "id": "long_buy_refine_en",
-      "intent_ok": true,
+      "intent": "buy_search",
       "wrong": {
         "mileage_max": {
           "expected": 120000,
@@ -408,7 +447,7 @@
     },
     {
       "id": "long_correction_after_ready_pl",
-      "intent_ok": true,
+      "intent": "sell_listing",
       "wrong": {
         "city": {
           "expected": "Wieliczka",
