@@ -305,6 +305,23 @@ def catalog_hint_for_prompt(draft: dict[str, Any] | None) -> str:
     return "Allowed catalog values (use exact strings for make/model/generation): " + "; ".join(parts)
 
 
+def infer_generation_from_text(text: str, make: str, model: str) -> str | None:
+    """The catalog generation of make/model whose code the text names ("Golf VII", "serii 3 F30").
+
+    Codes are matched as whole words with their case, so "VII" does not match "VIII" and
+    the English "I" is not read as generation I; one-letter codes are skipped for that reason.
+    The year is never used: generations overlap, so a year alone does not name one.
+    """
+    if not text:
+        return None
+    hits = []
+    for label in list_generations(make, model):
+        code = label.split("(")[0].strip()
+        if len(code) > 1 and re.search(rf"(?<![A-Za-z0-9]){re.escape(code)}(?![A-Za-z0-9])", text):
+            hits.append(label)
+    return hits[0] if len(hits) == 1 else None
+
+
 def infer_make_model_from_text(text: str, draft: dict[str, Any] | None = None) -> dict[str, str]:
     """Heuristic: pull make/model from free text when the LLM/stub left them empty."""
     if not text or not str(text).strip():

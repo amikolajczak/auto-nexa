@@ -67,7 +67,13 @@ class ListingFacts(BaseModel):
 
     make: str | None = Field(default=None, description="Brand exactly as listed in the catalog")
     model: str | None = Field(default=None, description="Model exactly as listed in the catalog for the make")
-    generation: str | None = Field(default=None, description="Generation exactly as listed, e.g. 'III (2012-2020)'")
+    generation: str | None = Field(
+        default=None,
+        description=(
+            "The generation the user named, in any form ('VII', 'F30', 'Mk7'), in the catalog spelling when "
+            "it matches one, e.g. 'III (2012-2020)'. Null when they gave only the year: generations overlap"
+        ),
+    )
     year: int | None = Field(default=None, description="Production year")
     mileage: int | None = Field(default=None, description="Odometer reading in kilometres")
     fuel: Fuel | None = None

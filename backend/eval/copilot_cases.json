@@ -55,7 +55,8 @@
       "price": 65000
     },
     "allowed_extra": [
-      "model"
+      "model",
+      "offer_type"
     ]
   },
   {
@@ -456,6 +457,36 @@
     "allowed_extra": [
       "make",
       "model",
+      "mileage"
+    ]
+  },
+  {
+    "id": "sell_generation_named_by_code_pl",
+    "history": [
+      {
+        "role": "user",
+        "content": "Sprzedam VW Golfa z 2016, 150 tys km"
+      },
+      {
+        "role": "assistant",
+        "content": "Prawie gotowe. Podaj jeszcze: Generacja. Dostępne opcje: VI (2008-2013), VII (2012-2020), VIII (2019-)."
+      }
+    ],
+    "draft": {
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2016,
+      "mileage": 150000
+    },
+    "message": "VII",
+    "intent": "sell_listing",
+    "expected": {
+      "generation": "VII (2012-2020)"
+    },
+    "allowed_extra": [
+      "make",
+      "model",
+      "year",
       "mileage"
     ]
   },
