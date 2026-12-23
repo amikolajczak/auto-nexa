@@ -18,7 +18,7 @@ Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs
 
 | Area | What is in the repository | Where |
 |---|---|---|
-| Design decisions | Twelve ADRs: the problem, the options considered, the choice and its costs, including choices that were measured and rejected | [Design decisions](#design-decisions), [`docs/decisions/`](docs/decisions/) |
+| Design decisions | Thirteen ADRs: the problem, the options considered, the choice and its costs, including choices that were measured and rejected | [Design decisions](#design-decisions), [`docs/decisions/`](docs/decisions/) |
 | Retrieval | Separate Polish and English corpora; the embedding model and chunk format chosen on a 40-question eval (hit@1 0.08 → 0.85); hybrid search implemented, measured worse and kept off | [Retrieval quality](#retrieval-quality), ADRs [0005](docs/decisions/0005-localized-knowledge-base.md)–[0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
 | LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices; Haiku passes 46/46 for $0.005 a run | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
 | Data model | NULL means "does not apply", rules spanning fields are CHECK constraints in PostgreSQL, one active listing per VIN as a partial unique index; conversations stored server-side | [Data model](#data-model), ADRs [0008](docs/decisions/0008-listing-integrity-null-and-check.md), [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
@@ -183,6 +183,7 @@ the problem, the options considered, the choice and its costs.
 | Copilot state | Conversations stored server-side in own tables, not sent by the client | [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
 | Runtime | Async model path; knowledge-base answers streamed over SSE; CRUD stays sync | [0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
 | API contract | Errors and messages carry stable codes; the UI translates them, a test keeps both dictionaries complete | [0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md) |
+| Email | Sent in the language of the request that triggers it; no stored preference needed | [0013](docs/decisions/0013-emails-in-the-language-of-the-request.md) |
 
 How the system would change at 10× and 100× traffic: [`docs/scalability.md`](docs/scalability.md).
 
@@ -293,8 +294,6 @@ FastAPI's 422 list, with the code in each issue's `type` ([ADR 0012](docs/decisi
   run through the graph (draft merging, thread storage) are covered by tests, not measured.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
-- Verification and password-reset emails are Polish only: the account does not store a
-  preferred language yet ([ADR 0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md)).
 - The knowledge base is small (five documents per language); metric differences of a few
   questions are directional, not statistically strong.
 

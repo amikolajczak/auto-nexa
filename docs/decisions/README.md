@@ -14,3 +14,4 @@
 | [0010](0010-server-side-copilot-conversations.md) | Copilot conversations are kept on the server | Accepted |
 | [0011](0011-async-copilot-and-streamed-answers.md) | Async copilot path, streamed answers over SSE | Accepted |
 | [0012](0012-coded-api-errors-translated-in-the-ui.md) | Coded API errors, translated in the UI | Accepted |
+| [0013](0013-emails-in-the-language-of-the-request.md) | Emails in the language of the request that sends them | Accepted |
