@@ -8,8 +8,9 @@ filters applied; anyone can ask questions answered from the site's FAQ, guide an
 with numbered citations, in Polish or English.
 
 **Stack:** FastAPI · SQLAlchemy 2 · PostgreSQL 16 + pgvector · Redis · LangGraph · React
-(Vite, TypeScript) · Docker Compose. Claude is used for routing and answers when an API key
-is configured; without one the copilot runs on local heuristics and a local embedding model.
+(Vite, TypeScript) · Docker Compose. With an API key, Claude Haiku 5.5 classifies messages,
+extracts facts and answers through schema-validated structured outputs; without one the
+copilot runs the same contract on local heuristics. Embeddings are always local.
 
 Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)).
 
@@ -67,15 +68,19 @@ flowchart LR
   api -.->|optional| claude["Claude API"]
 ```
 
-Each copilot message runs through one LangGraph graph, compiled once per process:
+Each copilot message runs through one LangGraph graph, compiled once per process. The API
+loads the thread's recent turns from the database and stores the turn once it completes
+([ADR 0010](docs/decisions/0010-server-side-copilot-conversations.md)); every model step
+returns a typed result ([ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md)),
+and follow-up questions are written by code, not the model.
 
 ```mermaid
 flowchart TB
-  msg["User message"] --> lang["Detect language (PL / EN / other)"]
+  msg["User message + stored history"] --> lang["Detect language (PL / EN / other)"]
   lang -->|other language| notice["Supported-languages notice"]
-  lang --> route["Route intent"]
-  route -->|sell| sell["Merge draft, ask for the next missing field"]
-  route -->|buy| buy["Search filters"]
+  lang --> route["Classify intent (typed)"]
+  route -->|sell| sell["Extract listing facts, merge draft, ask for the next missing field"]
+  route -->|buy| buy["Extract search filters"]
   route -->|knowledge| retrieve["Retrieve from the question's language corpus"]
   retrieve --> generate["Answer from passages, or 'not in the knowledge base'"]
   generate --> cite["Validate [n] citations"]
@@ -87,6 +92,8 @@ flowchart TB
 ```mermaid
 erDiagram
   users ||--o{ listings : owns
+  users ||--o{ copilot_threads : owns
+  copilot_threads ||--o{ copilot_messages : contains
   listings ||--o{ listing_images : has
   documents ||--o{ document_chunks : "split into"
 
@@ -132,6 +139,17 @@ erDiagram
     vector embedding "1024, HNSW"
     tsvector search_vector "generated, GIN"
   }
+  copilot_threads {
+    uuid id PK "issued by the server"
+    int user_id FK
+    timestamptz updated_at "purge after idle days"
+  }
+  copilot_messages {
+    bigint id PK
+    uuid thread_id FK "index (thread_id, id)"
+    string role "CHECK: user | assistant"
+    text content
+  }
 ```
 
 ---
@@ -150,6 +168,8 @@ the problem, the options considered, the choice and its costs.
 | Retrieval | Local multilingual-e5-large embeddings, chosen by measurement | [0006](docs/decisions/0006-embedding-model-by-measurement.md) |
 | Retrieval | Hybrid full-text + vector search implemented but off: it measured worse | [0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
 | Data model | NULL means "does not apply"; integrity rules are CHECK constraints in the database | [0008](docs/decisions/0008-listing-integrity-null-and-check.md) |
+| LLM contract | Four typed operations over structured outputs; no JSON parsed from text; Haiku chosen by measurement | [0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
+| Copilot state | Conversations stored server-side in own tables, not sent by the client | [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
 
 How the system would change at 10× and 100× traffic: [`docs/scalability.md`](docs/scalability.md).
 
@@ -172,6 +192,21 @@ Same-language scenario, the production path. A per-model distance cut-off makes 
 copilot answer "not in the knowledge base" for off-topic questions instead of quoting an
 unrelated passage. Raw results: [`backend/eval/results/`](backend/eval/results/).
 
+## Copilot quality
+
+Measured with `python -m eval.copilot` on 32 cases: Polish and English, all four intents,
+follow-ups that need the conversation history, a prompt-injection attempt and messages that
+state nothing. A case passes when the intent is right, every expected fact matches and
+nothing unstated is invented.
+
+| Model | Cases passed | Intent accuracy | Fact recall | Invented facts | Cost of the run |
+|---|---|---|---|---|---|
+| Offline heuristics | 13 / 32 | 0.69 | 0.51 | 2 cases | – |
+| Claude Haiku 5.5 | **32 / 32** | **1.00** | **1.00** | **0** | $0.004 |
+
+Haiku passes the whole set, so it is a regression check rather than a model ranking; see
+[ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md).
+
 ---
 
 ## Development
@@ -188,6 +223,7 @@ export TEST_REDIS_URL=redis://localhost:6379/15
 ruff check . ../scripts && mypy app tests eval
 pytest -q                                   # tests whose database URL is unset are skipped
 python -m eval.retrieval --save my-run      # retrieval metrics, in a rolled-back transaction
+python -m eval.copilot                      # copilot contract, offline; --live calls the API (costs money)
 
 cd ../frontend && npm ci && npm run typecheck && npm run lint && npm run build
 ```
@@ -203,7 +239,7 @@ CI runs all of the above on every pull request, plus a build of both production 
 | GET | `/api/listings` | filters, sorting, paging |
 | POST / PATCH / DELETE | `/api/listings[/{id}]` | owner only; validated as a whole listing |
 | POST | `/api/listings/{id}/images` | multipart; type detected from the bytes |
-| POST | `/api/copilot/turn` | one copilot turn |
+| POST | `/api/copilot/turn` | one copilot turn; signed-in users; continues `thread_id` |
 | POST | `/api/admin/reindex` | admin only |
 | GET | `/health/live`, `/health/ready` | readiness returns 503 when a dependency fails |
 
@@ -211,10 +247,11 @@ CI runs all of the above on every pull request, plus a build of both production 
 
 ## Known limitations
 
-- With an API key, the router still asks the model for JSON in plain text and parses it;
-  moving to schema-validated structured output and server-side conversation state is the
-  next planned change.
-- Conversation history is sent by the client on each turn.
+- The copilot eval set (32 cases) is saturated by Haiku: it catches regressions but cannot
+  rank stronger models. Long conversations and self-corrections are not covered yet.
+- Copilot turns are synchronous requests; replies are not streamed.
+- The listing draft is still sent by the client, because the user edits it in the form
+  between turns.
 - No payments or buyer-seller messaging.
 - The knowledge base is small (five documents per language); metric differences of a few
   questions are directional, not statistically strong.

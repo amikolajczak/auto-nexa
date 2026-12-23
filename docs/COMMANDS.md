@@ -117,10 +117,14 @@ curl -X POST http://localhost:8000/api/auth/login `
   -H "Content-Type: application/json" `
   -d "{\"email\":\"demo@example.com\",\"password\":\"demo12345\"}"
 
-# Copilot (buy)
+# Copilot (buy). Signed-in users only; send the returned thread_id with the next turn
+# to continue the conversation (omit it to start a new one).
 curl -X POST http://localhost:8000/api/copilot/turn `
-  -H "Content-Type: application/json" `
-  -d "{\"message\":\"Looking to buy petrol, up to 100k, from 2020\",\"conversation\":[],\"lang\":\"en\"}"
+  -H "Content-Type: application/json" -H "Authorization: Bearer <token>" `
+  -d "{\"message\":\"Looking to buy petrol, up to 100k, from 2020\",\"lang\":\"en\"}"
+
+# Delete copilot conversations idle for more than 30 days (schedule this in a deployment)
+docker compose exec api python -m scripts.purge_copilot_threads --days 30
 
 # Reindex RAG (admin only). Grant the role once, then use that user's token:
 docker compose exec api python -m scripts.grant_admin demo@example.com
@@ -143,9 +147,10 @@ $env:TEST_DATABASE_URL="postgresql+psycopg://autocopilot:autocopilot@localhost:5
 $env:TEST_REDIS_URL="redis://localhost:6379/15"
 
 pytest -q
-python -m eval.run
-# Live Claude:
-# $env:EVAL_LIVE="1"; python -m eval.run
+python -m eval.retrieval
+python -m eval.copilot
+# Live Claude (costs money; about $0.004 per run on Haiku):
+# python -m eval.copilot --live --save my-run
 ```
 
 ---
@@ -181,7 +186,8 @@ Recording notes: [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) · video: [demo.mp4](./demo.
 | `STORAGE_BACKEND` | `local` (default) or `s3` |
 | `LOCAL_STORAGE_DIR` | upload directory inside the API container |
 | `API_PUBLIC_URL` | base URL for `/api/media/...` |
-| `ANTHROPIC_API_KEY` | Claude; without key → offline stub |
+| `ANTHROPIC_API_KEY` | Claude; without a key the copilot uses offline heuristics |
+| `COPILOT_MODEL` | Model for the copilot, default `claude-haiku-5-5` (ADR 0009) |
 | `EMBEDDING_PROVIDER` | RAG embeddings: `hash` (tests only), `local` (offline model, downloaded once to a volume) or `api` (with `EMBEDDING_API_KEY`) |
 | `DATABASE_URL` / `REDIS_URL` | also set by Compose |
 
