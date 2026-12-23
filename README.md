@@ -171,6 +171,7 @@ the problem, the options considered, the choice and its costs.
 | LLM contract | Four typed operations over structured outputs; no JSON parsed from text; Haiku chosen by measurement | [0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
 | Copilot state | Conversations stored server-side in own tables, not sent by the client | [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
 | Runtime | Async model path; knowledge-base answers streamed over SSE; CRUD stays sync | [0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
+| API contract | Errors and messages carry stable codes; the UI translates them, a test keeps both dictionaries complete | [0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md) |
 
 How the system would change at 10× and 100× traffic: [`docs/scalability.md`](docs/scalability.md).
 
@@ -269,6 +270,9 @@ publishing a car described to the copilot through the sell form, and closing a l
 | POST | `/api/admin/reindex` | admin only |
 | GET | `/health/live`, `/health/ready` | readiness returns 503 when a dependency fails |
 
+Errors are `{"detail": "English text", "code": "stable_code"}`; validation errors are
+FastAPI's 422 list, with the code in each issue's `type` ([ADR 0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md)).
+
 ---
 
 ## Known limitations
@@ -279,6 +283,8 @@ publishing a car described to the copilot through the sell form, and closing a l
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
 - No payments or buyer-seller messaging.
+- Verification and password-reset emails are Polish only: the account does not store a
+  preferred language yet ([ADR 0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md)).
 - The knowledge base is small (five documents per language); metric differences of a few
   questions are directional, not statistically strong.
 
