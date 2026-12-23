@@ -1,0 +1,188 @@
+"""CopilotModel backed by Claude structured outputs (ADR 0009).
+
+Every structured call goes through `messages.parse(output_format=Schema)`: the API constrains
+generation to the schema and the SDK returns a validated Pydantic object, so no JSON is ever
+scraped out of text. Stop reasons are checked before the result is used.
+
+Prompt layout keeps user-controlled text out of instructions: instructions and the catalog
+live in `system`; earlier turns are real conversation messages; the current draft and message
+are wrapped in tags inside the final user message.
+"""
+
+import json
+from typing import Any, TypeVar
+
+import anthropic
+from pydantic import BaseModel
+
+from app.core.logging import get_logger
+from app.llm.contracts import (
+    ChatTurn,
+    FilterExtraction,
+    Intent,
+    IntentDecision,
+    ListingFacts,
+    LLMOutputError,
+    LLMRefused,
+    LLMUnavailable,
+)
+
+logger = get_logger(__name__)
+T = TypeVar("T", bound=BaseModel)
+
+# Generous for these small schemas; hitting it means a malformed generation, not a long answer.
+_STRUCTURED_MAX_TOKENS = 2048
+_ANSWER_MAX_TOKENS = 1024
+_HISTORY_TURNS = 8
+
+_LANGUAGE = {"pl": "Polish", "en": "English"}
+
+_CLASSIFY_SYSTEM = (
+    "You route messages for the copilot of a used-car marketplace. "
+    "Classify the latest user message, using earlier turns only to understand short replies "
+    "(a bare model name or number usually answers the copilot's previous question)."
+)
+_LISTING_SYSTEM = (
+    "You extract facts about a car the user is selling on a used-car marketplace. "
+    "Return only facts the user actually stated in the latest message or earlier turns; leave everything else null. "
+    "Never guess or fill in typical values. Use catalog spellings for make, model and generation when the "
+    "user's words match one. Prices are in PLN: '19k' or '19 tys' means 19000."
+)
+_FILTERS_SYSTEM = (
+    "You turn a buyer's description into search filters for a used-car marketplace. "
+    "Set only criteria the user stated; leave the rest null. Use catalog spellings for make and model. "
+    "Prices are in PLN: 'up to 100k' or 'do 100 tys' means price_max 100000; 'from 2020' means year_min 2020."
+)
+_ANSWER_SYSTEM = (
+    "You answer questions about a used-car marketplace using only the numbered passages provided. "
+    "Cite the passages you use as [n]. If the passages do not contain the answer, say so briefly. "
+    "Reply in {language}, in plain text, in at most four sentences."
+)
+
+
+class AnthropicCopilotModel:
+    def __init__(self, client: anthropic.Anthropic, model: str) -> None:
+        self._client = client
+        self._model = model
+
+    # --- CopilotModel ---------------------------------------------------------------------
+
+    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+        decision = self._parse(_CLASSIFY_SYSTEM, history, f"<message>\n{message}\n</message>", IntentDecision)
+        return decision.intent
+
+    def extract_listing(
+        self, message: str, history: list[ChatTurn], draft: dict[str, object], catalog_hint: str, lang: str
+    ) -> ListingFacts:
+        known = {key: value for key, value in draft.items() if value not in (None, "", [])}
+        user = (
+            f"<current_draft>\n{json.dumps(known, ensure_ascii=False, sort_keys=True, default=str)}\n</current_draft>\n"
+            f"<message>\n{message}\n</message>"
+        )
+        return self._parse(f"{_LISTING_SYSTEM}\n\n<catalog>\n{catalog_hint}\n</catalog>", history, user, ListingFacts)
+
+    def extract_filters(self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str) -> FilterExtraction:
+        system = f"{_FILTERS_SYSTEM}\n\n<catalog>\n{catalog_hint}\n</catalog>"
+        return self._parse(system, history, f"<message>\n{message}\n</message>", FilterExtraction)
+
+    def answer(self, question: str, passages: str, lang: str) -> str:
+        response = self._call(
+            self._client.messages.create,
+            system=_ANSWER_SYSTEM.format(language=_LANGUAGE.get(lang, "Polish")),
+            messages=[
+                {"role": "user", "content": f"<passages>\n{passages}\n</passages>\n<question>\n{question}\n</question>"}
+            ],
+            max_tokens=_ANSWER_MAX_TOKENS,
+        )
+        self._check_stop(response)
+        return "".join(block.text for block in response.content if block.type == "text").strip()
+
+    # --- internals ------------------------------------------------------------------------
+
+    def _parse(self, system: str, history: list[ChatTurn], user: str, schema: type[T]) -> T:
+        response = self._call(
+            self._client.messages.parse,
+            system=system,
+            messages=_conversation(history, user),
+            max_tokens=_STRUCTURED_MAX_TOKENS,
+            output_format=schema,
+        )
+        self._check_stop(response)
+        parsed = response.parsed_output
+        if parsed is None:
+            raise LLMOutputError(f"{schema.__name__}: no parsed output")
+        return parsed
+
+    def _call(self, method: Any, *, system: str, **kwargs: Any) -> Any:
+        try:
+            response = method(
+                model=self._model,
+                # Static instructions and catalog first, marked cacheable. Below the model's
+                # minimum cacheable size nothing is cached and nothing extra is billed.
+                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                **_reasoning(self._model),
+                **kwargs,
+            )
+        except anthropic.APIConnectionError as exc:  # includes APITimeoutError
+            raise LLMUnavailable("connection to the model failed") from exc
+        except anthropic.RateLimitError as exc:
+            raise LLMUnavailable("rate limited", _retry_after(exc, 30)) from exc
+        except (anthropic.InternalServerError, anthropic.OverloadedError, anthropic.ServiceUnavailableError) as exc:
+            raise LLMUnavailable("model service unavailable", _retry_after(exc, 30)) from exc
+        except (
+            anthropic.PaymentRequiredError,
+            anthropic.EnforcedSpendLimitReachedError,
+            anthropic.ContractSpendLimitReachedError,
+        ) as exc:
+            raise LLMUnavailable("model spending limit reached", 3600) from exc
+        # Anything else (400, 401, 403, 404) is a bug or misconfiguration on our side: let it raise.
+        usage = response.usage
+        logger.info(
+            "llm_call",
+            model=self._model,
+            stop_reason=response.stop_reason,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cache_read_input_tokens=getattr(usage, "cache_read_input_tokens", None),
+        )
+        return response
+
+    @staticmethod
+    def _check_stop(response: Any) -> None:
+        if response.stop_reason == "refusal":
+            raise LLMRefused("the model declined the request")
+        if response.stop_reason == "max_tokens":
+            raise LLMOutputError("the response was cut off at max_tokens")
+
+
+def _conversation(history: list[ChatTurn], user: str) -> list[dict[str, str]]:
+    """Recent turns plus the new user message, alternating roles and starting with a user turn."""
+    turns = [turn for turn in history[-_HISTORY_TURNS:] if turn.content.strip()]
+    while turns and turns[0].role != "user":
+        turns.pop(0)
+    messages: list[dict[str, str]] = []
+    for role, content in [*((t.role, t.content) for t in turns), ("user", user)]:
+        if messages and messages[-1]["role"] == role:
+            messages[-1]["content"] += f"\n\n{content}"
+        else:
+            messages.append({"role": role, "content": content})
+    return messages
+
+
+def _reasoning(model: str) -> dict[str, Any]:
+    """Cheapest settings that suit short extraction tasks.
+
+    Haiku 5.5 allows thinking to be disabled (at effort high or below); these tasks do not need
+    it. Opus 5.5 rejects disabled thinking, so there only the effort is lowered.
+    """
+    if model.startswith("claude-haiku"):
+        return {"thinking": {"type": "disabled"}, "output_config": {"effort": "low"}}
+    return {"output_config": {"effort": "low"}}
+
+
+def _retry_after(exc: anthropic.APIStatusError, default: int) -> int:
+    value = exc.response.headers.get("retry-after") if exc.response is not None else None
+    try:
+        return max(1, int(float(value))) if value else default
+    except ValueError:
+        return default

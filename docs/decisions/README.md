@@ -10,3 +10,4 @@
 | [0006](0006-embedding-model-by-measurement.md) | Local multilingual-e5-large embeddings, chosen by measurement | Accepted |
 | [0007](0007-hybrid-search-measured-not-default.md) | Hybrid search is implemented but not the default: it measured worse | Accepted |
 | [0008](0008-listing-integrity-null-and-check.md) | Listing integrity: NULL for absent values, CHECK constraints in the database | Accepted |
+| [0009](0009-llm-contract-structured-outputs.md) | A narrow, typed contract with the language model | Accepted |
