@@ -133,9 +133,12 @@ jobs:
       - name: Copilot eval (offline)
         run: python -m eval.copilot --check --save ci-offline
 
+      - name: Conversation eval (offline)
+        run: python -m eval.conversations --check --save ci-offline
+
       - name: Summary
         if: always()
-        run: python -m eval.summary eval/results/retrieval-ci.json eval/results/copilot-ci-offline.json >> "$GITHUB_STEP_SUMMARY"
+        run: python -m eval.summary eval/results/retrieval-ci.json eval/results/copilot-ci-offline.json eval/results/conversations-ci-offline.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload reports
         if: always()

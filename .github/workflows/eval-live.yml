@@ -1,7 +1,7 @@
 name: Eval (live LLM)
 
-# Runs the copilot eval against the real model. Costs money (about $0.004 per run on Haiku),
-# so it only runs when started by hand: Actions -> "Eval (live LLM)" -> Run workflow.
+# Runs the copilot and conversation evals against the real model. Costs money (about $0.005 and
+# CONV_COST per run on Haiku), so it only runs when started by hand: Actions -> "Eval (live LLM)" -> Run workflow.
 on:
   workflow_dispatch:
     inputs:
@@ -71,4 +71,76 @@ jobs:
         with:
           name: copilot-eval-live-${{ inputs.model }}
           path: backend/eval/results/copilot-live.json
+          if-no-files-found: ignore
+
+  conversations:
+    name: Conversation eval (${{ inputs.model }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: autonexa
+          POSTGRES_PASSWORD: autonexa
+          POSTGRES_DB: autonexa_eval
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U autonexa -d autonexa_eval"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MODEL: ${{ inputs.model }}
+      DATABASE_URL: postgresql+psycopg://autonexa:autonexa@localhost:5432/autonexa_eval
+      # Knowledge turns only need a source to cite; full-text search finds it without the
+      # 2.2 GB embedding model, as in the end-to-end stack.
+      EMBEDDING_PROVIDER: hash
+      RETRIEVAL_MODE: fulltext
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check the API key secret
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the ANTHROPIC_API_KEY repository secret first"
+            exit 1
+          fi
+
+      - name: Migrate
+        run: alembic upgrade head
+
+      - name: Conversation eval (live)
+        run: python -m eval.conversations --live --model "$MODEL" --check --save live
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f eval/results/conversations-live.json ]; then
+            python -m eval.summary eval/results/conversations-live.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: conversation-eval-live-${{ inputs.model }}
+          path: backend/eval/results/conversations-live.json
           if-no-files-found: ignore
