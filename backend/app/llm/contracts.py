@@ -65,7 +65,9 @@ class ListingFacts(BaseModel):
     year: int | None = Field(default=None, description="Production year")
     mileage: int | None = Field(default=None, description="Odometer reading in kilometres")
     fuel: Fuel | None = None
-    engine_capacity_cc: int | None = Field(default=None, description="Displacement in cm3; null for electric")
+    engine_capacity_cc: int | None = Field(
+        default=None, description="Displacement in cm3 as stated, '2.0' means 2000; null for electric"
+    )
     engine_power_hp: int | None = Field(default=None, description="Power in horsepower")
     transmission: Transmission | None = None
     drivetrain: Drivetrain | None = None
