@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -108,16 +109,12 @@ class SearchFilters(BaseModel):
     equipment: list[str] | None = None
 
 
-class ConversationMessage(BaseModel):
-    role: str
-    content: str
-
-
 class CopilotTurnRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    # The thread to continue, as returned by the previous turn; omit to start a new one.
+    # The server keeps the conversation itself (ADR 0010).
+    thread_id: UUID | None = None
     draft: ListingDraft | None = None
-    conversation: list[ConversationMessage] = Field(default_factory=list)
-    mode_hint: str | None = None
     # UI language: assistant_message should match (pl | en)
     lang: str = Field(default="pl", pattern="^(pl|en)$")
 
@@ -132,6 +129,8 @@ class SourceRef(BaseModel):
 
 
 class CopilotTurnResponse(BaseModel):
+    # Send back with the next turn. May differ from the requested id (see open_thread).
+    thread_id: UUID
     intent: str
     assistant_message: str
     listing_draft: ListingDraft | None = None

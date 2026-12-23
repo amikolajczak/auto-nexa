@@ -11,3 +11,4 @@
 | [0007](0007-hybrid-search-measured-not-default.md) | Hybrid search is implemented but not the default: it measured worse | Accepted |
 | [0008](0008-listing-integrity-null-and-check.md) | Listing integrity: NULL for absent values, CHECK constraints in the database | Accepted |
 | [0009](0009-llm-contract-structured-outputs.md) | A narrow, typed contract with the language model | Accepted |
+| [0010](0010-server-side-copilot-conversations.md) | Copilot conversations are kept on the server | Accepted |
