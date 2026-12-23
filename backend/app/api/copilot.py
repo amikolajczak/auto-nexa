@@ -8,10 +8,11 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.db.session import get_db
 from app.graphs.copilot_graph import run_copilot
-from app.llm.claude_client import user_facing_text
-from app.llm.contracts import ChatTurn
+from app.graphs.i18n_msgs import msg
+from app.graphs.state import CopilotState
+from app.llm.contracts import ChatTurn, Intent, LLMOutputError, LLMRefused, LLMUnavailable
 from app.models.user import User
-from app.schemas.copilot import CopilotTurnRequest, CopilotTurnResponse, ListingDraft, SearchFilters, SourceRef
+from app.schemas.copilot import CopilotTurnRequest, CopilotTurnResponse
 from app.services.redis_client import check_rate_limit
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
@@ -47,46 +48,36 @@ def copilot_turn(
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")
 
     started = time.perf_counter()
+    lang = body.lang or "pl"
+    turn: CopilotState = {"message": body.message, "history": _history(body), "draft": body.draft, "lang": lang}
+    result: CopilotState
     try:
-        result = run_copilot(
-            db, {"message": body.message, "history": _history(body), "draft": body.draft, "lang": body.lang or "pl"}
-        )
-    except Exception as exc:
-        logger.exception("copilot_turn_failed")
+        result = run_copilot(db, turn)
+    except LLMUnavailable as exc:
+        logger.warning("copilot_model_unavailable", reason=str(exc), user=identity)
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Copilot temporarily unavailable. Please try again.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The copilot is temporarily unavailable. Please try again shortly.",
+            headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from exc
+    except LLMOutputError as exc:
+        logger.error("copilot_model_output_invalid", reason=str(exc), user=identity)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail="The copilot returned an unusable answer. Please rephrase."
+        ) from exc
+    except LLMRefused:
+        logger.info("copilot_model_refused", user=identity)
+        result = {"intent": Intent.OTHER, "assistant_message": msg(lang, "refused")}
     latency_ms = int((time.perf_counter() - started) * 1000)
-
-    draft = result.get("listing_draft")
-    if isinstance(draft, dict):
-        draft = ListingDraft.model_validate(draft)
-    filters = result.get("filters")
-    if isinstance(filters, dict):
-        filters = SearchFilters.model_validate(filters)
-    sources = result.get("sources") or []
-    parsed_sources: list[SourceRef] = []
-    for s in sources:
-        if isinstance(s, SourceRef):
-            parsed_sources.append(s)
-        else:
-            parsed_sources.append(SourceRef.model_validate(s))
-
     logger.info("copilot_turn", intent=result.get("intent"), latency_ms=latency_ms, user=identity)
 
-    assistant = user_facing_text(result.get("assistant_message")) or str(result.get("assistant_message") or "")
-    # Never leak raw router/JSON payloads into the chat bubble
-    if assistant.lstrip().startswith("{") and '"intent"' in assistant:
-        assistant = user_facing_text(assistant) or "…"
-
     return CopilotTurnResponse(
-        intent=result.get("intent") or "other",
-        assistant_message=assistant,
-        listing_draft=draft,
-        filters=filters,
-        missing_fields=list(result.get("missing_fields") or []),
-        sources=parsed_sources,
+        intent=result.get("intent", Intent.OTHER),
+        assistant_message=result.get("assistant_message", ""),
+        listing_draft=result.get("listing_draft"),
+        filters=result.get("filters"),
+        missing_fields=result.get("missing_fields", []),
+        sources=result.get("sources", []),
         answer_language=result.get("answer_language"),
         latency_ms=latency_ms,
     )
