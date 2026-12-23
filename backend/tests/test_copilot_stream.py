@@ -46,7 +46,7 @@ def test_answer_text_streams_as_deltas_then_done_carries_the_validated_reply(
         # validate_citations removed the fabricated [9]; the final event must say so.
         return {"intent": Intent.KNOWLEDGE, "assistant_message": "You have 30 days [1]."}
 
-    monkeypatch.setattr("app.api.copilot.run_copilot", fake_run)
+    monkeypatch.setattr("app.services.copilot_turns.run_copilot", fake_run)
 
     events = _events(client)
 
@@ -92,7 +92,7 @@ def test_an_unexpected_failure_still_ends_the_stream_with_an_error_event(
     async def broken(*args: Any, **kwargs: Any) -> CopilotState:
         raise RuntimeError("bug")
 
-    monkeypatch.setattr("app.api.copilot.run_copilot", broken)
+    monkeypatch.setattr("app.services.copilot_turns.run_copilot", broken)
 
     assert _events(client) == [
         (

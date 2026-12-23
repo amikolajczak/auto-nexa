@@ -1,6 +1,7 @@
 """Copilot turns: JSON (`/turn`) or a Server-Sent Events stream (`/turn/stream`), ADR 0011.
 
-Both run the same `_execute`: open the thread, run the graph, store the completed turn. The
+Both run the same `_execute`, which runs `app.services.copilot_turns.run_turn`: open the
+thread, run the graph, store the completed turn. The
 stream additionally forwards the knowledge-base answer as it is written, then sends the full,
 validated response as its last event.
 
@@ -13,7 +14,6 @@ so a turn waiting on the model holds no thread.
 import asyncio
 import json
 import time
-import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
@@ -27,13 +27,10 @@ from app.api.errors import ApiError, ErrorCode
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.db.session import SessionLocal
-from app.graphs.copilot_graph import run_copilot
-from app.graphs.i18n_msgs import msg
-from app.graphs.state import CopilotState
-from app.llm.contracts import Intent, LLMError, LLMOutputError, LLMRefused, LLMUnavailable, TextSink
+from app.llm.contracts import Intent, LLMError, LLMOutputError, LLMUnavailable, TextSink
 from app.models.user import User
 from app.schemas.copilot import CopilotTurnRequest, CopilotTurnResponse
-from app.services.copilot_threads import open_thread, recent_turns, record_turn
+from app.services.copilot_turns import run_turn
 from app.services.redis_client import check_rate_limit
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
@@ -97,28 +94,26 @@ async def _execute(
 ) -> CopilotTurnResponse:
     """One turn. Raises LLMUnavailable / LLMOutputError; a refusal is an ordinary reply."""
     started = time.perf_counter()
-    lang = body.lang or "pl"
     with sessions() as db:
-        thread = await asyncio.to_thread(open_thread, db, body.thread_id, user_id)
-        history = await asyncio.to_thread(recent_turns, db, thread)
-        state: CopilotState = {"message": body.message, "history": history, "draft": body.draft, "lang": lang}
-        result: CopilotState
-        try:
-            result = await run_copilot(db, state, on_text=on_text)
-        except LLMRefused:
-            logger.info("copilot_model_refused", user=user_id)
-            result = {"intent": Intent.OTHER, "assistant_message": msg(lang, "refused")}
-        assistant_message = result.get("assistant_message", "")
-        # Only completed turns are stored; a failed one leaves the thread as it was.
-        await asyncio.to_thread(record_turn, db, thread, body.message, assistant_message)
-        thread_id: uuid.UUID = thread.id
+        outcome = await run_turn(
+            db,
+            user_id=user_id,
+            thread_id=body.thread_id,
+            message=body.message,
+            draft=body.draft,
+            lang=body.lang or "pl",
+            on_text=on_text,
+        )
+    result = outcome.result
 
     latency_ms = int((time.perf_counter() - started) * 1000)
-    logger.info("copilot_turn", intent=result.get("intent"), latency_ms=latency_ms, user=user_id, turns=len(history))
+    logger.info(
+        "copilot_turn", intent=result.get("intent"), latency_ms=latency_ms, user=user_id, turns=outcome.history_turns
+    )
     return CopilotTurnResponse(
-        thread_id=thread_id,
+        thread_id=outcome.thread_id,
         intent=result.get("intent", Intent.OTHER),
-        assistant_message=assistant_message,
+        assistant_message=result.get("assistant_message", ""),
         listing_draft=result.get("listing_draft"),
         filters=result.get("filters"),
         missing_fields=result.get("missing_fields", []),
