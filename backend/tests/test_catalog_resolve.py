@@ -1,5 +1,5 @@
 from app.catalog.resolve import choices_for_field, format_choices, resolve_value
-from app.graphs.nodes.route import emit_sell, merge_draft
+from app.graphs.nodes.route import merge_draft, next_sell_step
 
 
 def test_resolve_generation_partial():
@@ -27,7 +27,7 @@ def test_merge_resolves_partial_generation():
 def test_sell_ask_lists_generation_choices():
     draft = merge_draft(None, {"make": "Seat", "model": "Altea", "year": 2010})
     # Fill required until generation is first missing — make/model set, generation empty
-    out = emit_sell({"lang": "pl", "draft": draft, "raw": {}})
+    out = next_sell_step(draft, "pl")
     assert out["missing_fields"][0] == "generation"
     assert "I (2004-2015)" in out["assistant_message"]
     assert "Dostępne opcje" in out["assistant_message"]

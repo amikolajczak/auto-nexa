@@ -2,6 +2,7 @@ from typing import Any
 
 from app.graphs.i18n_msgs import msg
 from app.graphs.state import CopilotState
+from app.llm.contracts import Intent
 from app.rag.languages import Language, as_language
 from app.rag.query_language import detect_query_language
 
@@ -17,11 +18,4 @@ def answer_language(state: CopilotState) -> Language:
 
 
 def emit_unsupported_language(state: CopilotState) -> dict[str, Any]:
-    return {
-        "intent": "other",
-        "assistant_message": msg(state.get("lang"), "unsupported_language"),
-        "listing_draft": None,
-        "filters": None,
-        "missing_fields": [],
-        "sources": [],
-    }
+    return {"intent": Intent.OTHER, "assistant_message": msg(state.get("lang"), "unsupported_language")}

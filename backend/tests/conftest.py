@@ -21,6 +21,8 @@ if TEST_DATABASE_URL:
 os.environ["LOCAL_STORAGE_DIR"] = tempfile.mkdtemp(prefix="autonexa-test-uploads-")
 # Deterministic, dependency-free vectors: tests check plumbing, eval/retrieval.py checks quality.
 os.environ["EMBEDDING_PROVIDER"] = "hash"
+# Never call the real model from tests, whatever the developer's environment holds.
+os.environ["ANTHROPIC_API_KEY"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
