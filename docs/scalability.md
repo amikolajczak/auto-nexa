@@ -21,7 +21,8 @@ runs one uvicorn worker per container and scales with replicas, not workers.
 Fits the current architecture with configuration changes:
 
 - **Run several API replicas behind a load balancer.** The API is stateless: sessions are
-  JWTs, rate limits are in Redis, the copilot graph holds no request state, and migrations
+  JWTs, rate limits are in Redis, copilot conversations are in PostgreSQL (any replica can
+  serve the next turn), and migrations
   plus reindexing run once in the `release` job rather than in every replica.
 - **Move images to S3-compatible storage** (`STORAGE_BACKEND=s3`). The local-disk backend is
   per container and cannot be shared between replicas. Serve images from a CDN in front of
@@ -43,9 +44,14 @@ The per-replica embedding model and the LLM become the constraints:
 - **Async LLM path and streaming.** LLM calls are blocking today, so each in-flight copilot
   turn holds a worker thread for seconds. Use the async client for copilot turns and stream
   answers over SSE; keep CRUD synchronous, where the database is the limit, not threads.
-- **LLM cost and limits.** Use prompt caching for the stable system prompt and catalog
-  hint, a cheaper model for intent classification, and queue or shed load when the provider
-  returns 429.
+- **LLM cost and limits.** The stable system prompts (instructions, field glossary, catalog)
+  are already marked for prompt caching and the copilot runs on Haiku at under $0.0002 per
+  message ([ADR 0009](decisions/0009-llm-contract-structured-outputs.md)). At this scale,
+  skip classification for obvious follow-ups, and queue or shed load when the provider
+  returns 429 (the API already maps it to 503 with `Retry-After`).
+- **Conversation storage.** `copilot_messages` grows by two rows per turn. Reads are one
+  index range per turn, so size is a storage and retention question, not a latency one: run
+  the idle-thread purge on a schedule, and partition by month if retention must be long.
 - **Keyset pagination for listings.** `OFFSET` scans and discards every skipped row, and the
   exact `count(*)` per page grows with the table. Paginate by `(created_at, id)`, which the
   feed index already matches, and report approximate totals.
