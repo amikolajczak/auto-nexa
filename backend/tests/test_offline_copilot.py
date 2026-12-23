@@ -1,5 +1,6 @@
 """Regression tests for the offline copilot (no Anthropic key), using the prompts from the README."""
 
+import asyncio
 from typing import Any, cast
 
 from sqlalchemy.orm import Session
@@ -18,7 +19,7 @@ def _turn(
 ) -> CopilotState:
     state: CopilotState = {"message": message, "lang": "en", "history": history or [], "draft": draft}
     # Buy and sell branches never touch the database; only RAG retrieval does.
-    return run_copilot(cast(Session, None), state, model=OfflineCopilotModel())
+    return asyncio.run(run_copilot(cast(Session, None), state, model=OfflineCopilotModel()))
 
 
 def _filled(model: Any) -> dict[str, Any]:

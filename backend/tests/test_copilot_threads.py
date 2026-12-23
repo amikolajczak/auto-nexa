@@ -24,9 +24,9 @@ class RecordingModel(OfflineCopilotModel):
     def __init__(self) -> None:
         self.histories: list[list[ChatTurn]] = []
 
-    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+    async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
         self.histories.append(list(history))
-        return super().classify(message, history, lang)
+        return await super().classify(message, history, lang)
 
 
 @pytest.fixture(autouse=True)
@@ -116,7 +116,7 @@ def test_failed_turns_are_not_stored(
     client: TestClient, db_session: Session, alice: Headers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Unavailable(OfflineCopilotModel):
-        def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+        async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
             raise LLMUnavailable("down")
 
     monkeypatch.setattr("app.graphs.copilot_graph.get_copilot_model", Unavailable)

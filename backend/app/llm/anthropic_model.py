@@ -12,6 +12,8 @@ are wrapped in tags inside the final user message.
 """
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, TypeVar
 
 import anthropic
@@ -27,6 +29,7 @@ from app.llm.contracts import (
     LLMOutputError,
     LLMRefused,
     LLMUnavailable,
+    TextSink,
 )
 from app.llm.stated_facts import field_glossary, to_model, wire_schema
 
@@ -65,17 +68,18 @@ _ANSWER_SYSTEM = (
 
 
 class AnthropicCopilotModel:
-    def __init__(self, client: anthropic.Anthropic, model: str) -> None:
+    def __init__(self, client: anthropic.AsyncAnthropic, model: str) -> None:
         self._client = client
         self._model = model
 
     # --- CopilotModel ---------------------------------------------------------------------
 
-    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
-        decision = self._parse(_CLASSIFY_SYSTEM, history, f"<message>\n{message}\n</message>", IntentDecision)
+    async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+        user = f"<message>\n{message}\n</message>"
+        decision = await self._parse(_CLASSIFY_SYSTEM, history, user, IntentDecision)
         return decision.intent
 
-    def extract_listing(
+    async def extract_listing(
         self, message: str, history: list[ChatTurn], draft: dict[str, object], catalog_hint: str, lang: str
     ) -> ListingFacts:
         known = {key: value for key, value in draft.items() if value not in (None, "", [])}
@@ -83,70 +87,68 @@ class AnthropicCopilotModel:
             f"<current_draft>\n{json.dumps(known, ensure_ascii=False, sort_keys=True, default=str)}\n</current_draft>\n"
             f"<message>\n{message}\n</message>"
         )
-        return self._extract(_LISTING_SYSTEM, catalog_hint, history, user, ListingFacts)
+        return await self._extract(_LISTING_SYSTEM, catalog_hint, history, user, ListingFacts)
 
-    def extract_filters(self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str) -> FilterExtraction:
+    async def extract_filters(
+        self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str
+    ) -> FilterExtraction:
         user = f"<message>\n{message}\n</message>"
-        return self._extract(_FILTERS_SYSTEM, catalog_hint, history, user, FilterExtraction)
+        return await self._extract(_FILTERS_SYSTEM, catalog_hint, history, user, FilterExtraction)
 
-    def answer(self, question: str, passages: str, lang: str) -> str:
-        response = self._call(
-            self._client.messages.create,
+    async def answer(self, question: str, passages: str, lang: str, on_text: TextSink | None = None) -> str:
+        request = self._request(
             system=_ANSWER_SYSTEM.format(language=_LANGUAGE.get(lang, "Polish")),
             messages=[
                 {"role": "user", "content": f"<passages>\n{passages}\n</passages>\n<question>\n{question}\n</question>"}
             ],
             max_tokens=_ANSWER_MAX_TOKENS,
         )
-        self._check_stop(response)
+        with _mapped_errors():
+            if on_text is None:
+                response = await self._client.messages.create(**request)
+            else:
+                # Text reaches the caller as it is generated; the stop reason is only known at
+                # the end, so a refusal or cut-off still raises after some text was sent.
+                async with self._client.messages.stream(**request) as stream:
+                    async for text in stream.text_stream:
+                        await on_text(text)
+                    response = await stream.get_final_message()
+        self._finish(response)
         return "".join(block.text for block in response.content if block.type == "text").strip()
 
     # --- internals ------------------------------------------------------------------------
 
-    def _extract(self, instructions: str, catalog_hint: str, history: list[ChatTurn], user: str, target: type[T]) -> T:
+    async def _extract(
+        self, instructions: str, catalog_hint: str, history: list[ChatTurn], user: str, target: type[T]
+    ) -> T:
         """Extraction goes over the narrow stated-facts wire format (see stated_facts)."""
         system = (
             f"{instructions}\n\n<fields>\n{field_glossary(target)}\n</fields>\n\n<catalog>\n{catalog_hint}\n</catalog>"
         )
-        return to_model(target, self._parse(system, history, user, wire_schema(target)))
+        return to_model(target, await self._parse(system, history, user, wire_schema(target)))
 
-    def _parse(self, system: str, history: list[ChatTurn], user: str, schema: type[T]) -> T:
-        response = self._call(
-            self._client.messages.parse,
-            system=system,
-            messages=_conversation(history, user),
-            max_tokens=_STRUCTURED_MAX_TOKENS,
-            output_format=schema,
-        )
-        self._check_stop(response)
+    async def _parse(self, system: str, history: list[ChatTurn], user: str, schema: type[T]) -> T:
+        request = self._request(system=system, messages=_conversation(history, user), max_tokens=_STRUCTURED_MAX_TOKENS)
+        with _mapped_errors():
+            response = await self._client.messages.parse(**request, output_format=schema)
+        self._finish(response)
         parsed = response.parsed_output
         if parsed is None:
             raise LLMOutputError(f"{schema.__name__}: no parsed output")
         return parsed
 
-    def _call(self, method: Any, *, system: str, **kwargs: Any) -> Any:
-        try:
-            response = method(
-                model=self._model,
-                # Static instructions and catalog first, marked cacheable. Below the model's
-                # minimum cacheable size nothing is cached and nothing extra is billed.
-                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-                **_reasoning(self._model),
-                **kwargs,
-            )
-        except anthropic.APIConnectionError as exc:  # includes APITimeoutError
-            raise LLMUnavailable("connection to the model failed") from exc
-        except anthropic.RateLimitError as exc:
-            raise LLMUnavailable("rate limited", _retry_after(exc, 30)) from exc
-        except (anthropic.InternalServerError, anthropic.OverloadedError, anthropic.ServiceUnavailableError) as exc:
-            raise LLMUnavailable("model service unavailable", _retry_after(exc, 30)) from exc
-        except (
-            anthropic.PaymentRequiredError,
-            anthropic.EnforcedSpendLimitReachedError,
-            anthropic.ContractSpendLimitReachedError,
-        ) as exc:
-            raise LLMUnavailable("model spending limit reached", 3600) from exc
-        # Anything else (400, 401, 403, 404) is a bug or misconfiguration on our side: let it raise.
+    def _request(self, *, system: str, **kwargs: Any) -> dict[str, Any]:
+        return {
+            "model": self._model,
+            # Static instructions and catalog first, marked cacheable. Below the model's
+            # minimum cacheable size nothing is cached and nothing extra is billed.
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            **_reasoning(self._model),
+            **kwargs,
+        }
+
+    def _finish(self, response: Any) -> None:
+        """Log usage, then reject responses that must not be used."""
         usage = response.usage
         logger.info(
             "llm_call",
@@ -157,14 +159,30 @@ class AnthropicCopilotModel:
             cache_creation_input_tokens=getattr(usage, "cache_creation_input_tokens", None),
             cache_read_input_tokens=getattr(usage, "cache_read_input_tokens", None),
         )
-        return response
-
-    @staticmethod
-    def _check_stop(response: Any) -> None:
         if response.stop_reason == "refusal":
             raise LLMRefused("the model declined the request")
         if response.stop_reason == "max_tokens":
             raise LLMOutputError("the response was cut off at max_tokens")
+
+
+@contextmanager
+def _mapped_errors() -> Iterator[None]:
+    """Translate SDK failures into the contract's errors; also covers errors mid-stream."""
+    try:
+        yield
+    except anthropic.APIConnectionError as exc:  # includes APITimeoutError
+        raise LLMUnavailable("connection to the model failed") from exc
+    except anthropic.RateLimitError as exc:
+        raise LLMUnavailable("rate limited", _retry_after(exc, 30)) from exc
+    except (anthropic.InternalServerError, anthropic.OverloadedError, anthropic.ServiceUnavailableError) as exc:
+        raise LLMUnavailable("model service unavailable", _retry_after(exc, 30)) from exc
+    except (
+        anthropic.PaymentRequiredError,
+        anthropic.EnforcedSpendLimitReachedError,
+        anthropic.ContractSpendLimitReachedError,
+    ) as exc:
+        raise LLMUnavailable("model spending limit reached", 3600) from exc
+    # Anything else (400, 401, 403, 404) is a bug or misconfiguration on our side: let it raise.
 
 
 def _conversation(history: list[ChatTurn], user: str) -> list[dict[str, str]]:

@@ -19,7 +19,7 @@ class FailingModel(OfflineCopilotModel):
     def __init__(self, error: Exception) -> None:
         self.error = error
 
-    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+    async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
         raise self.error
 
 

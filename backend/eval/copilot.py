@@ -16,6 +16,7 @@ Retrieval quality is measured separately by `python -m eval.retrieval`.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import sys
 from dataclasses import dataclass, field
@@ -82,13 +83,13 @@ class _MeteredMessages:
     def __init__(self, messages: Any, usage: Usage) -> None:
         self._messages, self._usage = messages, usage
 
-    def parse(self, **kwargs: Any) -> Any:
-        response = self._messages.parse(**kwargs)
+    async def parse(self, **kwargs: Any) -> Any:
+        response = await self._messages.parse(**kwargs)
         self._usage.add(response.usage)
         return response
 
-    def create(self, **kwargs: Any) -> Any:
-        response = self._messages.create(**kwargs)
+    async def create(self, **kwargs: Any) -> Any:
+        response = await self._messages.create(**kwargs)
         self._usage.add(response.usage)
         return response
 
@@ -113,10 +114,10 @@ class CaseResult:
         return self.intent_ok and not self.wrong and not self.invented
 
 
-def run_case(model: CopilotModel, case: dict[str, Any]) -> CaseResult:
+async def run_case(model: CopilotModel, case: dict[str, Any]) -> CaseResult:
     history = [ChatTurn(turn["role"], turn["content"]) for turn in case.get("history", [])]
     expected_intent = Intent(case["intent"])
-    result = CaseResult(case["id"], model.classify(case["message"], history, "pl") == expected_intent)
+    result = CaseResult(case["id"], await model.classify(case["message"], history, "pl") == expected_intent)
     if expected_intent not in (Intent.SELL, Intent.BUY):
         return result
 
@@ -124,9 +125,9 @@ def run_case(model: CopilotModel, case: dict[str, Any]) -> CaseResult:
     result.extraction = True
     draft = case.get("draft", {})
     extracted: BaseModel = (
-        model.extract_listing(case["message"], history, draft, catalog_hint_for_prompt(draft), "pl")
+        await model.extract_listing(case["message"], history, draft, catalog_hint_for_prompt(draft), "pl")
         if expected_intent is Intent.SELL
-        else model.extract_filters(case["message"], history, catalog_hint_for_prompt({}), "pl")
+        else await model.extract_filters(case["message"], history, catalog_hint_for_prompt({}), "pl")
     )
     got = extracted.model_dump(mode="json")
     expected: dict[str, Any] = case.get("expected", {})
@@ -143,6 +144,11 @@ def run_case(model: CopilotModel, case: dict[str, Any]) -> CaseResult:
     allowed = set(expected) | set(case.get("allowed_extra", []))
     result.invented = {name: value for name, value in got.items() if value is not None and name not in allowed}
     return result
+
+
+async def _run_all(model: CopilotModel, cases: list[dict[str, Any]]) -> list[CaseResult]:
+    # One case at a time: the order of API calls stays reproducible and rate limits are not hit.
+    return [await run_case(model, case) for case in cases]
 
 
 def main() -> int:
@@ -165,7 +171,7 @@ def main() -> int:
         model = AnthropicCopilotModel(_MeteredClient(client, usage), model_name)  # type: ignore[arg-type]
 
     cases = json.loads(CASES.read_text(encoding="utf-8"))
-    results = [run_case(model, case) for case in cases]
+    results = asyncio.run(_run_all(model, cases))
 
     extraction = [r for r in results if r.extraction]
     expected_facts = sum(r.expected_facts for r in extraction)

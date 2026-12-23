@@ -1,5 +1,6 @@
 """Copilot behaviour across UI and question languages (ADR 0005), offline mode, real Postgres."""
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ def indexed(db_session: Session) -> Session:
 
 def _ask(db: Session, message: str, ui_lang: str) -> CopilotState:
     state: CopilotState = {"message": message, "lang": ui_lang, "history": [], "draft": None}
-    return run_copilot(db, state, model=OfflineCopilotModel())
+    return asyncio.run(run_copilot(db, state, model=OfflineCopilotModel()))
 
 
 @pytest.mark.parametrize(

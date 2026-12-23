@@ -10,8 +10,13 @@ The model does exactly four things, each with a typed result:
 Everything the user sees besides knowledge-base answers (follow-up questions, confirmations)
 is produced by code from these results, not written by the model. Implementations:
 AnthropicCopilotModel (structured outputs) and OfflineCopilotModel (keyword heuristics).
+
+All operations are coroutines (ADR 0011): a turn waits seconds on the model, and awaiting
+frees the worker for other requests. `answer` can stream: it passes text to `on_text` as it
+is generated and still returns the complete answer.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -131,15 +136,19 @@ class LLMOutputError(LLMError):
     """The response was cut off or did not match the schema. Not retried automatically."""
 
 
-class CopilotModel(Protocol):
-    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent: ...
+TextSink = Callable[[str], Awaitable[None]]
+"""Receives pieces of an answer as they are generated (see CopilotModel.answer)."""
 
-    def extract_listing(
+
+class CopilotModel(Protocol):
+    async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent: ...
+
+    async def extract_listing(
         self, message: str, history: list[ChatTurn], draft: dict[str, object], catalog_hint: str, lang: str
     ) -> ListingFacts: ...
 
-    def extract_filters(
+    async def extract_filters(
         self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str
     ) -> FilterExtraction: ...
 
-    def answer(self, question: str, passages: str, lang: str) -> str: ...
+    async def answer(self, question: str, passages: str, lang: str, on_text: TextSink | None = None) -> str: ...

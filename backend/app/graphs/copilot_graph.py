@@ -1,5 +1,6 @@
 """The copilot graph: language check -> intent -> one branch per intent (ADR 0009)."""
 
+import asyncio
 from functools import cache
 from typing import Any, Literal
 
@@ -12,7 +13,7 @@ from app.graphs.nodes.language import detect_language, emit_unsupported_language
 from app.graphs.nodes.rag_nodes import generate_node, retrieve_node, validate_citations
 from app.graphs.nodes.route import buy, classify_intent, other, sell
 from app.graphs.state import CopilotState
-from app.llm.contracts import CopilotModel, Intent
+from app.llm.contracts import CopilotModel, Intent, TextSink
 from app.llm.factory import get_copilot_model
 
 _BRANCH = {Intent.SELL: "sell", Intent.BUY: "buy", Intent.KNOWLEDGE: "retrieve", Intent.OTHER: "other"}
@@ -35,8 +36,10 @@ def build_copilot_graph() -> CompiledStateGraph:
     graph.add_node("buy", buy)
     graph.add_node("other", other)
 
-    def retrieve(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
-        return retrieve_node(state, config["configurable"]["db"])
+    async def retrieve(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
+        # Embedding the question (CPU) and the vector query (blocking driver) run in a worker
+        # thread so the event loop keeps serving other requests meanwhile.
+        return await asyncio.to_thread(retrieve_node, state, config["configurable"]["db"])
 
     graph.add_node("retrieve", retrieve)
     graph.add_node("generate", generate_node)
@@ -60,7 +63,11 @@ def copilot_graph() -> CompiledStateGraph:
     return build_copilot_graph()
 
 
-def run_copilot(db: Session, state: CopilotState, model: CopilotModel | None = None) -> CopilotState:
-    """Run one turn. Request-scoped dependencies (DB session, model) travel in the run config."""
-    config: RunnableConfig = {"configurable": {"db": db, "model": model or get_copilot_model()}}
-    return copilot_graph().invoke(state, config=config)  # type: ignore[return-value]
+async def run_copilot(
+    db: Session, state: CopilotState, model: CopilotModel | None = None, on_text: TextSink | None = None
+) -> CopilotState:
+    """Run one turn. Request-scoped dependencies travel in the run config: the DB session, the
+    model, and for streaming callers a sink that receives the knowledge-base answer as it is written.
+    """
+    configurable = {"db": db, "model": model or get_copilot_model(), "on_text": on_text}
+    return await copilot_graph().ainvoke(state, config={"configurable": configurable})  # type: ignore[return-value]

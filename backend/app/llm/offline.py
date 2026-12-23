@@ -9,7 +9,7 @@ import re
 from app.catalog.resolve import infer_make_model_from_text
 from app.domain.enums import Fuel
 from app.graphs.i18n_msgs import msg
-from app.llm.contracts import ChatTurn, FilterExtraction, Intent, ListingFacts
+from app.llm.contracts import ChatTurn, FilterExtraction, Intent, ListingFacts, TextSink
 
 _SELL_KEYWORDS = ("sprzedam", "sprzedać", "selling", "sell ")
 _BUY_KEYWORDS = ("kupię", "kupic", "buy", "szukam", "looking for")
@@ -59,13 +59,13 @@ def _fuel(lower: str) -> Fuel | None:
 
 
 class OfflineCopilotModel:
-    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+    async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
         # Earlier *user* turns keep the intent of an ongoing conversation (a bare "Leon"
         # answering a sell question); assistant turns are excluded, they contain words like "buy".
         earlier = "\n".join(turn.content for turn in history if turn.role == "user")
         return _keyword_intent(message) or _keyword_intent(earlier) or Intent.OTHER
 
-    def extract_listing(
+    async def extract_listing(
         self, message: str, history: list[ChatTurn], draft: dict[str, object], catalog_hint: str, lang: str
     ) -> ListingFacts:
         # Facts come from the current message only, so they cannot leak from earlier turns.
@@ -81,7 +81,9 @@ class OfflineCopilotModel:
             facts["price"] = _number(price.group(1), price.group(2))
         return ListingFacts.model_validate({key: value for key, value in facts.items() if value is not None})
 
-    def extract_filters(self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str) -> FilterExtraction:
+    async def extract_filters(
+        self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str
+    ) -> FilterExtraction:
         lower = message.lower()
         filters: dict[str, object] = {"fuel": _fuel(lower)}
         if year := _YEAR_MIN.search(lower):
@@ -90,8 +92,11 @@ class OfflineCopilotModel:
             filters["price_max"] = _number(price.group(1), price.group(2))
         return FilterExtraction.model_validate({key: value for key, value in filters.items() if value is not None})
 
-    def answer(self, question: str, passages: str, lang: str) -> str:
+    async def answer(self, question: str, passages: str, lang: str, on_text: TextSink | None = None) -> str:
         # Quote the best passage; "[1] Title — heading\ntext" -> text.
         first = passages.split("\n\n[2]", 1)[0]
         excerpt = first.split("\n", 1)[1] if "\n" in first else first
-        return msg(lang, "rag_offline", excerpt=excerpt.strip()[:400])
+        text = msg(lang, "rag_offline", excerpt=excerpt.strip()[:400])
+        if on_text is not None:
+            await on_text(text)
+        return text
