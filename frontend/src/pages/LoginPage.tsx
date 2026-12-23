@@ -4,6 +4,7 @@ import I18nForm from "../components/I18nForm";
 import { useI18n } from "../i18n";
 import { useAuth } from "../state/auth";
 import * as api from "../api/client";
+import { ApiError } from "../api/errors";
 
 export default function LoginPage() {
   const { t } = useI18n();
@@ -25,11 +26,8 @@ export default function LoginPage() {
       await login(email, password);
       navigate(next.startsWith("/") ? next : "/");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg);
-      if (msg.toLowerCase().includes("not verified") || msg.toLowerCase().includes("email not verified")) {
-        setInfo(t("auth.unverified"));
-      }
+      setError(err instanceof Error ? err.message : String(err));
+      if (err instanceof ApiError && err.code === "email_not_verified") setInfo(t("auth.unverified"));
     }
   }
 
@@ -37,7 +35,7 @@ export default function LoginPage() {
     setError(null);
     try {
       const res = await api.resendVerification(email);
-      setInfo(res.message);
+      setInfo(t(`message.${res.code}`, undefined, res.message));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }

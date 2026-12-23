@@ -8,7 +8,7 @@ export default function ForgotPasswordPage() {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ message: string } | null>(null);
+  const [result, setResult] = useState<api.ApiMessage | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
         required
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {result && <p className="text-sm text-slate-700">{result.message}</p>}
+      {result && <p className="text-sm text-slate-700">{t(`message.${result.code}`, undefined, result.message)}</p>}
       <button type="submit" className="w-full rounded-xl bg-accent py-2 font-medium text-white">
         {t("auth.forgotSubmit")}
       </button>

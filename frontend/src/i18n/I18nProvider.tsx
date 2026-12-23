@@ -1,11 +1,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { I18nContext } from "./context";
-import en from "./en";
-import pl from "./pl";
-import type { Dict, Lang, TFunction } from "./types";
+import { translate } from "./translate";
+import type { Lang, TFunction } from "./types";
 
 const STORAGE_KEY = "ac_lang";
-const DICTS: Record<Lang, Dict> = { pl, en };
 
 function loadLang(): Lang {
   try {
@@ -15,13 +13,6 @@ function loadLang(): Lang {
     /* ignore */
   }
   return "pl";
-}
-
-function interpolate(template: string, vars?: Record<string, string | number>): string {
-  if (!vars) return template;
-  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) =>
-    vars[key] !== undefined && vars[key] !== null ? String(vars[key]) : `{{${key}}}`,
-  );
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -41,14 +32,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = next;
   }, []);
 
-  const t = useCallback<TFunction>(
-    (key, vars, fallback) => {
-      const dict = DICTS[lang];
-      const raw = dict[key] ?? DICTS.pl[key] ?? fallback ?? key;
-      return interpolate(raw, vars);
-    },
-    [lang],
-  );
+  const t = useCallback<TFunction>((key, vars, fallback) => translate(lang, key, vars, fallback), [lang]);
 
   const value = useMemo(
     () => ({

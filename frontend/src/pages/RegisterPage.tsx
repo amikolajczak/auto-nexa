@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ message: string } | null>(null);
+  const [done, setDone] = useState<api.ApiMessage | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent) {
@@ -47,7 +47,7 @@ export default function RegisterPage() {
     return (
       <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="font-display text-2xl font-bold">{t("auth.checkEmail")}</h1>
-        <p className="text-sm text-slate-700">{done.message}</p>
+        <p className="text-sm text-slate-700">{t(`message.${done.code}`, undefined, done.message)}</p>
         <p className="text-sm text-slate-600">{t("auth.sentTo", { email })}</p>
         <Link
           to={`/login${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`}
