@@ -52,3 +52,12 @@ def test_oversized_upload_is_rejected(client: TestClient, db_session: Session, m
     status, _ = _upload(client, db_session, _image_bytes("PNG", size=(64, 64)), claimed_type="image/png")
 
     assert status == 413
+
+
+def test_upload_endpoint_does_not_block_the_event_loop() -> None:
+    import inspect
+
+    from app.api.listings import upload_image_multipart
+
+    # Blocking DB and file I/O inside `async def` would stall every request in the process.
+    assert not inspect.iscoroutinefunction(upload_image_multipart)

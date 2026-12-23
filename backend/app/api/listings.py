@@ -190,7 +190,9 @@ def confirm_image(
 
 
 @router.post("/{listing_id}/images", response_model=ListingOut)
-async def upload_image_multipart(
+# Plain `def`: the body does blocking database, Pillow and file I/O. FastAPI runs sync endpoints
+# in a thread pool; as `async def` this blocked the event loop, stalling every other request.
+def upload_image_multipart(
     listing_id: int,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -207,7 +209,7 @@ async def upload_image_multipart(
         raise HTTPException(status_code=400, detail="Image limit reached")
     # Read at most one byte past the limit: enough to detect an oversized file without
     # loading it into memory. (The request body itself is capped at the reverse proxy.)
-    data = await file.read(settings.max_image_bytes + 1)
+    data = file.file.read(settings.max_image_bytes + 1)
     if len(data) > settings.max_image_bytes:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File too large")
     try:
