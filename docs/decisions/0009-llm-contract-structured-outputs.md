@@ -64,6 +64,25 @@ results.
   short tasks (`COPILOT_MODEL` switches it; Opus does not accept disabled thinking, so only
   its effort is lowered). The choice is checked by `eval/copilot.py`.
 
+## Measurement
+
+`python -m eval.copilot` runs 32 cases (Polish and English; sell, buy, knowledge and other
+intents; follow-ups that only make sense with history; a prompt-injection attempt; messages
+that state nothing). A case passes when the intent is right, every expected fact matches and
+no unstated fact is invented. Results in `backend/eval/results/copilot-*.json`:
+
+| Model | Cases passed | Intent accuracy | Fact recall | Cases with invented facts | Cost of the run |
+|---|---|---|---|---|---|
+| Offline heuristics | 13 / 32 | 0.69 | 0.51 | 2 | – |
+| `claude-haiku-5-5` | 32 / 32 | 1.00 | 1.00 | 0 | $0.004 (54 calls) |
+
+The first Haiku run passed 31 / 32: it turned "2.0 TDI" into the engine's real 1968 cm3
+instead of the stated 2000. The field description now says "as stated, '2.0' means 2000".
+Haiku passes the whole set, so a larger model could not do better on it and was not run.
+That makes this set a regression check, not a way to rank models: harder cases (long
+conversations, contradictory corrections) would be needed before considering a change.
+At under $0.0002 per message (two calls, cached system prompts), Haiku is the default.
+
 ## Consequences
 
 - No JSON is parsed out of text anywhere; invalid output is an explicit error, not a broken

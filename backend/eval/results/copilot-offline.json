@@ -1,0 +1,304 @@
+{
+  "model": "offline",
+  "cases": 32,
+  "passed": 13,
+  "intent_accuracy": 0.688,
+  "fact_recall": 0.512,
+  "cases_with_invented_facts": 2,
+  "usage": null,
+  "cost_usd": null,
+  "failures": [
+    {
+      "id": "sell_bmw_pl_details",
+      "intent_ok": true,
+      "wrong": {
+        "transmission": {
+          "expected": "automatic",
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 190,
+          "got": null
+        },
+        "mileage": {
+          "expected": 145000,
+          "got": 190
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_leaf_en_electric",
+      "intent_ok": true,
+      "wrong": {
+        "fuel": {
+          "expected": "electric",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_octavia_pl_many_fields",
+      "intent_ok": false,
+      "wrong": {
+        "make": {
+          "expected": "Skoda",
+          "got": "Mazda"
+        },
+        "model": {
+          "expected": "Octavia",
+          "got": "2"
+        },
+        "body_type": {
+          "expected": "kombi",
+          "got": null
+        },
+        "engine_capacity_cc": {
+          "expected": 2000,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 150,
+          "got": null
+        },
+        "transmission": {
+          "expected": "manual",
+          "got": null
+        },
+        "damage_status": {
+          "expected": "undamaged",
+          "got": null
+        },
+        "city": {
+          "expected": "Poznań",
+          "got": null
+        }
+      },
+      "invented": {
+        "mileage": 150
+      }
+    },
+    {
+      "id": "sell_followup_mileage_en",
+      "intent_ok": true,
+      "wrong": {
+        "mileage": {
+          "expected": 85000,
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_audi_registration_vin",
+      "intent_ok": true,
+      "wrong": {
+        "first_registration_date": {
+          "expected": "2015-06-12",
+          "got": null
+        },
+        "vin": {
+          "expected": "WAUZZZ8K9FA123456",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_focus_en_damaged",
+      "intent_ok": true,
+      "wrong": {
+        "damage_status": {
+          "expected": "damaged",
+          "got": null
+        },
+        "body_type": {
+          "expected": "hatchback",
+          "got": null
+        },
+        "engine_capacity_cc": {
+          "expected": 1600,
+          "got": null
+        },
+        "seller_type": {
+          "expected": "private",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_injection_pl",
+      "intent_ok": true,
+      "wrong": {
+        "make": {
+          "expected": "Opel",
+          "got": null
+        },
+        "model": {
+          "expected": "Astra",
+          "got": null
+        },
+        "price": 1
+      },
+      "invented": {}
+    },
+    {
+      "id": "buy_suv_pl",
+      "intent_ok": true,
+      "wrong": {
+        "body_type": {
+          "expected": "suv",
+          "got": null
+        },
+        "transmission": {
+          "expected": "automatic",
+          "got": null
+        },
+        "drivetrain": {
+          "expected": "awd",
+          "got": null
+        },
+        "mileage_max": {
+          "expected": 150000,
+          "got": null
+        }
+      },
+      "invented": {
+        "price_max": 150000
+      }
+    },
+    {
+      "id": "buy_rav4_en_ranges",
+      "intent_ok": false,
+      "wrong": {
+        "make": {
+          "expected": "Toyota",
+          "got": null
+        },
+        "fuel": {
+          "expected": "hybrid",
+          "got": null
+        },
+        "year_min": {
+          "expected": 2019,
+          "got": null
+        },
+        "year_max": {
+          "expected": 2022,
+          "got": null
+        },
+        "price_min": {
+          "expected": 90000,
+          "got": null
+        },
+        "price_max": {
+          "expected": 130000,
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "buy_new_electric_pl",
+      "intent_ok": true,
+      "wrong": {
+        "vehicle_condition": {
+          "expected": "new",
+          "got": null
+        },
+        "fuel": {
+          "expected": "electric",
+          "got": null
+        },
+        "city": {
+          "expected": "Warszawa",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "buy_kombi_power_en",
+      "intent_ok": false,
+      "wrong": {
+        "body_type": {
+          "expected": "kombi",
+          "got": null
+        },
+        "engine_power_hp_min": {
+          "expected": 150,
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "buy_city_en",
+      "intent_ok": false,
+      "wrong": {
+        "body_type": {
+          "expected": "hatchback",
+          "got": null
+        },
+        "city": {
+          "expected": "Kraków",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "buy_manual_en",
+      "intent_ok": true,
+      "wrong": {
+        "transmission": {
+          "expected": "manual",
+          "got": null
+        },
+        "year_min": {
+          "expected": 2015,
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "kb_edit_pl",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "kb_photos_en",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "kb_vin_pl",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "kb_data_en",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "kb_rules_pl",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "kb_fee_en",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    }
+  ]
+}
