@@ -1,7 +1,8 @@
 from typing import TypedDict
 
 from app.llm.contracts import ChatTurn, Intent
-from app.schemas.copilot import ListingDraft, SearchFilters, SourceRef
+from app.schemas.copilot import ListingDraft, SourceRef
+from app.schemas.listing import ListingFilters
 
 
 class CopilotState(TypedDict, total=False):
@@ -20,7 +21,7 @@ class CopilotState(TypedDict, total=False):
     intent: Intent
     assistant_message: str
     listing_draft: ListingDraft | None
-    filters: SearchFilters | None
+    filters: ListingFilters | None
     missing_fields: list[str]
     sources: list[SourceRef]
     rag_context: str
