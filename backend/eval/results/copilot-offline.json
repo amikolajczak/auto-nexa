@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-23T12:02:14+00:00",
+  "date": "2026-12-23T15:21:30+00:00",
   "model": "offline",
-  "cases": 46,
+  "cases": 48,
   "passed": 19,
-  "intent_accuracy": 0.717,
-  "fact_recall": 0.524,
+  "intent_accuracy": 0.729,
+  "fact_recall": 0.531,
   "cases_with_invented_facts": 2,
   "slices": {
     "correction": {
@@ -12,7 +12,7 @@
       "passed": 3
     },
     "distractor": {
-      "cases": 2,
+      "cases": 4,
       "passed": 0
     },
     "long": {
@@ -408,6 +408,33 @@
           "expected": "Corsa",
           "got": null
         }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_only_purchase_price_en",
+      "intent": "sell_listing",
+      "wrong": {
+        "mileage": {
+          "expected": 150000,
+          "got": 0
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_only_purchase_price_pl",
+      "intent": "sell_listing",
+      "wrong": {
+        "make": {
+          "expected": "Opel",
+          "got": null
+        },
+        "model": {
+          "expected": "Corsa",
+          "got": null
+        },
+        "price": 18000
       },
       "invented": {}
     },

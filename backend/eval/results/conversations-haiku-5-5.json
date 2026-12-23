@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23T14:54:04+00:00",
+  "date": "2026-12-23T15:20:46+00:00",
   "model": "claude-haiku-5-5",
   "retrieval": {
     "mode": "vector",
@@ -39,11 +39,11 @@
   },
   "usage": {
     "calls": 75,
-    "input": 30477,
-    "output": 5381,
-    "cache_write": 16964,
-    "cache_read": 51817
+    "input": 30451,
+    "output": 5337,
+    "cache_write": 11119,
+    "cache_read": 58634
   },
-  "cost_usd": 0.0084,
+  "cost_usd": 0.0077,
   "failures": []
 }

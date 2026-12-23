@@ -20,7 +20,7 @@ Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs
 |---|---|---|
 | Design decisions | Fourteen ADRs: the problem, the options considered, the choice and its costs, including choices that were measured and rejected | [Design decisions](#design-decisions), [`docs/decisions/`](docs/decisions/) |
 | Retrieval | Separate Polish and English corpora; the embedding model and chunk format chosen on a 40-question eval (hit@1 0.08 → 0.85); hybrid search implemented, measured worse and kept off | [Retrieval quality](#retrieval-quality), ADRs [0005](docs/decisions/0005-localized-knowledge-base.md)–[0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
-| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices (Haiku 46/46 for $0.005), and a whole-conversation eval through the production turn that found two defects the single-turn eval missed (Haiku 12/12 after the fix) | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
+| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices (Haiku 46/48 for $0.007), and a whole-conversation eval through the production turn that found two defects the single-turn eval missed (Haiku 12/12 after the fix) | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
 | Data model | NULL means "does not apply", rules spanning fields are CHECK constraints in PostgreSQL, one active listing per VIN as a partial unique index; conversations stored server-side | [Data model](#data-model), ADRs [0008](docs/decisions/0008-listing-integrity-null-and-check.md), [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
 | Scalability | Stateless API, async model path with streamed answers, and what changes at 10× and 100× traffic, with measured costs per request | [`docs/scalability.md`](docs/scalability.md), [ADR 0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
 | Testing | Database tests against real PostgreSQL + pgvector; eval thresholds as a required CI check; Playwright end-to-end tests against the production images | [Quality gate](#quality-gate), [Development](#development) |
@@ -209,7 +209,7 @@ unrelated passage. Raw results: [`backend/eval/results/`](backend/eval/results/)
 
 ## Copilot quality
 
-Measured with `python -m eval.copilot` on 46 cases: Polish and English, all four intents,
+Measured with `python -m eval.copilot` on 48 cases: Polish and English, all four intents,
 follow-ups that need the conversation history, a prompt-injection attempt and messages that
 state nothing. Harder cases are tagged and reported as slices:
 
@@ -225,8 +225,12 @@ is invented.
 
 | Model | Cases passed | Multi-turn | Corrections | Intent accuracy | Fact recall | Invented facts | Cost of the run |
 |---|---|---|---|---|---|---|---|
-| Offline heuristics | 19 / 46 | 9 / 15 | 3 / 6 | 0.72 | 0.52 | 2 cases | – |
-| Claude Haiku 5.5 | **46 / 46** | **15 / 15** | **6 / 6** | **1.00** | **1.00** | **0** | $0.005 |
+| Offline heuristics | 19 / 48 | 9 / 15 | 3 / 6 | 0.73 | 0.53 | 2 cases | – |
+| Claude Haiku 5.5 | **46 / 48** | **14 / 15** | **5 / 6** | **1.00** | **1.00** | 2 | $0.007 |
+
+Live runs vary. In the latest run the two failures were invented facts that earlier runs
+did not produce: `offer_type: sale` read from "I want to sell", and a guessed generation.
+Both cases passed in the run before it.
 
 The first live run of the harder cases passed 44 of 46. One failure was a real misroute
 ("thanks, that's all" after a finished draft was not classified as `other`), fixed in the
@@ -257,8 +261,10 @@ The first run found two defects that the single-turn eval missed:
   code: the client sends its current search and a buy turn refines it
   ([ADR 0014](docs/decisions/0014-copilot-refines-the-current-search.md)).
 - **A purchase price was taken for the asking price.** "I paid 52,000 for it" became the price
-  of the listing. Nothing was changed for this one. It did not recur in the second run, so
-  it is intermittent, not fixed (see Known limitations).
+  of the listing. It happened in one of two runs. Fixed in the extraction contract: `price` is
+  described as the price asked now, "not what they paid for it". Two single-turn cases with
+  only a purchase price were added. They pass in both live single-turn runs since, and
+  the conversation eval has passed 12 of 12 in both runs since.
 
 ### Quality gate
 
@@ -317,12 +323,12 @@ FastAPI's 422 list, with the code in each issue's `type` ([ADR 0012](docs/decisi
 
 ## Known limitations
 
-- The copilot eval set (46 cases) is passed in full by Haiku, so it catches regressions but
+- The copilot eval set (48 cases) is passed almost in full by Haiku, so it catches regressions but
   cannot rank stronger models. The conversation eval is small (12 conversations), so it
   finds defects rather than ranking models.
-- In one of two live conversation runs, Haiku took a purchase price ("I paid 52,000 for it")
-  as the asking price. A clearer `price` description in the extraction contract should fix
-  it. That change has to be re-measured with the live single-turn eval.
+- Live results vary from run to run (two of 48 single-turn cases differ between runs), and
+  each figure here comes from one run. Repeated runs with a pass rate per case would rank
+  models more reliably than single runs.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
 - The knowledge base is small (five documents per language); metric differences of a few
