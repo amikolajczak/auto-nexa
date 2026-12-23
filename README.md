@@ -2,23 +2,56 @@
 
 [![CI](https://github.com/amikolajczak/auto-nexa/actions/workflows/ci.yml/badge.svg)](https://github.com/amikolajczak/auto-nexa/actions/workflows/ci.yml)
 
-Car marketplace (Otomoto-style) with an AI **copilot** orchestrated by **LangGraph**:
+A used-car marketplace with a conversational copilot. Sellers describe a car in plain
+language and get a structured listing draft; buyers describe what they want and get search
+filters applied; anyone can ask questions answered from the site's FAQ, guide and terms,
+with numbered citations, in Polish or English.
 
-1. **Sell** — natural language → listing draft → ask for missing fields → publish form  
-2. **Buy** — natural language → SQL filters applied immediately on the catalog  
-3. **RAG** — FAQ / policy / listing guide → pgvector → answer with cited sources  
+**Stack:** FastAPI · SQLAlchemy 2 · PostgreSQL 16 + pgvector · Redis · LangGraph · React
+(Vite, TypeScript) · Docker Compose. Claude is used for routing and answers when an API key
+is configured; without one the copilot runs on local heuristics and a local embedding model.
 
-**Stack:** React (Vite) · FastAPI · PostgreSQL + pgvector · Redis · Docker Compose · Claude API (optional offline stub).
-
-Photos default to **local disk** (S3-like object keys, served via `/api/media/...`). Optional MinIO/S3 with `STORAGE_BACKEND=s3` and `docker compose --profile s3`.
+Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)).
 
 ---
 
-## Demo video
+## Quick start
 
-Watch a short walkthrough of buy / sell / FAQ flows:
+```bash
+cp .env.example .env
+docker compose up --build
+```
 
-[`docs/demo.mp4`](./docs/demo.mp4) · recording script: [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)
+| | |
+|--|--|
+| Web UI | http://localhost:5173 |
+| API docs (OpenAPI) | http://localhost:8000/docs |
+| Demo user | `demo@example.com` / `demo12345` |
+
+The first start downloads the embedding model (~2.2 GB) into a Docker volume. This is the
+development stack: `docker-compose.yml` plus the auto-loaded `docker-compose.override.yml`
+(source mounted with reload, demo data, Vite dev server).
+
+Copilot prompts to try (English UI):
+
+| Flow | Prompt |
+|------|--------|
+| Buy | `Looking to buy petrol, up to 100k, from 2020` |
+| Sell | `Selling a Seat Altea 2012, 180k km, diesel, 19k` |
+| Knowledge base | `How long do I have to edit a listing?` |
+
+### Production-shaped run
+
+```bash
+# .env: APP_ENV=production, a random SECRET_KEY, SMTP settings, POSTGRES_PASSWORD,
+# and CORS_ORIGINS containing the web origin (http://localhost:8080 by default)
+docker compose -f docker-compose.yml up --build -d
+```
+
+Multi-stage images, the API as an unprivileged user, the frontend as static files behind
+nginx on port 8080, and a one-off `release` job that runs migrations and the incremental
+knowledge-base index before the API starts. The API refuses to start in production with
+placeholder secrets. More commands: [`docs/COMMANDS.md`](./docs/COMMANDS.md).
 
 ---
 
@@ -26,28 +59,27 @@ Watch a short walkthrough of buy / sell / FAQ flows:
 
 ```mermaid
 flowchart LR
-  browser[React]
-  api[FastAPI]
-  pg[(Postgres_pgvector)]
-  storage[(Local_disk_or_S3)]
-  redis[(Redis)]
-  claude[Claude_API]
-  browser --> api
-  api --> pg
-  api --> storage
-  api --> redis
-  api --> claude
+  browser["React SPA"] --> api["FastAPI"]
+  api --> pg[("PostgreSQL + pgvector")]
+  api --> redis[("Redis: rate limits")]
+  api --> storage[("Images: local disk or S3")]
+  api --> model["Embedding model (local, ONNX)"]
+  api -.->|optional| claude["Claude API"]
 ```
+
+Each copilot message runs through one LangGraph graph, compiled once per process:
 
 ```mermaid
 flowchart TB
-  msg[User_message]
-  route[LangGraph_route_intent]
-  msg --> route
-  route -->|sell| sell[extract_ask_emit_draft]
-  route -->|buy| buy[extract_emit_filters]
-  route -->|rag| rag[retrieve_generate_validate]
-  route -->|other| help[help]
+  msg["User message"] --> lang["Detect language (PL / EN / other)"]
+  lang -->|other language| notice["Supported-languages notice"]
+  lang --> route["Route intent"]
+  route -->|sell| sell["Merge draft, ask for the next missing field"]
+  route -->|buy| buy["Search filters"]
+  route -->|knowledge| retrieve["Retrieve from the question's language corpus"]
+  retrieve --> generate["Answer from passages, or 'not in the knowledge base'"]
+  generate --> cite["Validate [n] citations"]
+  route -->|other| help["Help message"]
 ```
 
 ### Data model
@@ -102,96 +134,47 @@ erDiagram
   }
 ```
 
-Integrity rules live in the database as well as the API: closed value sets, ranges and
-cross-field rules are `CHECK` constraints, and NULL means "does not apply", never an unknown
-value with a default ([ADR 0008](docs/decisions/0008-listing-integrity-null-and-check.md)).
-
 ---
 
-## Quick start
+## Design decisions
 
-```bash
-cp .env.example .env
-# optional: ANTHROPIC_API_KEY, EMBEDDING_API_KEY
-docker compose up --build
-```
+Each significant decision is recorded as an ADR in [`docs/decisions/`](docs/decisions/):
+the problem, the options considered, the choice and its costs.
 
-| | |
-|--|--|
-| Web UI | http://localhost:5173 |
-| API docs | http://localhost:8000/docs |
-| Demo user | `demo@example.com` / `demo12345` |
+| Area | Decision | ADR |
+|---|---|---|
+| Testing | Database tests run against real PostgreSQL + pgvector, schema built by Alembic, per-test rollback | [0002](docs/decisions/0002-test-against-real-postgres.md) |
+| Security | One-time links are delivered only by email, never in API responses | [0003](docs/decisions/0003-one-time-links-out-of-band-only.md) |
+| Security | Operational endpoints require an admin role, granted only from the CLI | [0004](docs/decisions/0004-admin-authorization-role-flag.md) |
+| Retrieval | Separate Polish and English corpora; answers follow the question's language | [0005](docs/decisions/0005-localized-knowledge-base.md) |
+| Retrieval | Local multilingual-e5-large embeddings, chosen by measurement | [0006](docs/decisions/0006-embedding-model-by-measurement.md) |
+| Retrieval | Hybrid full-text + vector search implemented but off: it measured worse | [0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
+| Data model | NULL means "does not apply"; integrity rules are CHECK constraints in the database | [0008](docs/decisions/0008-listing-integrity-null-and-check.md) |
 
-Without an Anthropic key the copilot routes with **offline heuristics**; knowledge-base search always runs on a local embedding model (`multilingual-e5-large`, downloaded once, ~2.2 GB, see [ADR 0006](docs/decisions/0006-embedding-model-by-measurement.md)).
-
-This is the development stack (`docker-compose.yml` + the auto-loaded
-`docker-compose.override.yml`): source mounted with auto-reload, demo data, Vite dev server.
-
-### Production-shaped run
-
-```bash
-# .env: APP_ENV=production, a random SECRET_KEY, SMTP settings, POSTGRES_PASSWORD,
-# and CORS_ORIGINS containing the web origin (http://localhost:8080 by default)
-docker compose -f docker-compose.yml up --build -d
-```
-
-Multi-stage images, the API as an unprivileged user, the frontend as static files behind
-nginx on http://localhost:8080, and a one-off `release` job that runs migrations and the
-incremental knowledge-base index before the API starts. No demo data, no exposed database.
-
-More commands: [`docs/COMMANDS.md`](./docs/COMMANDS.md).
-
-### Try these copilot prompts (UI language EN)
-
-| Flow | Prompt |
-|------|--------|
-| Buy | `Looking to buy petrol, up to 100k, from 2020` |
-| Sell | `Selling a Seat Altea 2012, 180k km, diesel, 19k` |
-| FAQ | `How long do I have to edit a listing?` |
-
----
-
-## Highlights for reviewers
-
-- Full product surface: auth (JWT), listings CRUD, image upload, vehicle catalog, advanced filters & sort, PL/EN i18n  
-- Copilot intents are **routed graphs**, not a single mega-prompt  
-- Catalog-aware sell flow (makes / models / generations + enum resolution)  
-- RAG over a small curated knowledge base with **source citations**  
-- Honest offline path when LLM keys are missing  
-
----
-
-## Storage
-
-Postgres stores only image **metadata** (`object_key`). Bytes live on:
-
-- **local** — volume under the API container, URL `http://localhost:8000/api/media/...` (default)  
-- **s3** — MinIO/AWS via boto3 when `STORAGE_BACKEND=s3`
-
-The frontend always receives a URL string.
+How the system would change at 10× and 100× traffic: [`docs/scalability.md`](docs/scalability.md).
 
 ---
 
 ## Retrieval quality
 
-Knowledge-base search is measured on a labelled set of 40 paraphrased questions (one Polish
-and one English per section of the knowledge base, plus off-topic questions) with
-`python -m eval.retrieval`. Each design step was kept or rejected on these numbers:
+Measured with `python -m eval.retrieval` on 40 paraphrased questions (one Polish and one
+English per knowledge-base section) plus off-topic questions:
 
-| Configuration | hit@1 | recall@5 | MRR | Decision |
+| Configuration | hit@1 | recall@5 | MRR | Outcome |
 |---|---|---|---|---|
-| Hash-seeded vectors (previous offline mode) | 0.08 | 0.43 | 0.19 | replaced |
-| multilingual-e5-large, plain chunks | 0.75 | 0.95 | 0.83 | model kept ([ADR 0006](docs/decisions/0006-embedding-model-by-measurement.md)) |
-| + "title > heading" context in chunk embeddings | **0.83** | **0.98** | **0.89** | **current** |
-| + hybrid full-text search (RRF) | 0.70 | 0.95 | 0.78 | rejected ([ADR 0007](docs/decisions/0007-hybrid-search-measured-not-default.md)) |
+| Hash-seeded vectors (original offline mode) | 0.08 | 0.43 | 0.19 | replaced |
+| multilingual-e5-large, plain chunks | 0.75 | 0.95 | 0.83 | model kept |
+| + "title > heading" context in chunk embeddings | 0.83 | 0.98 | 0.89 | kept |
+| + hybrid full-text search (RRF) | 0.70 | 0.95 | 0.78 | rejected |
+| current knowledge base | **0.85** | **0.98** | **0.89** | — |
 
-Same-language scenario (the production path, since the question's language is detected,
-[ADR 0005](docs/decisions/0005-localized-knowledge-base.md)). A calibrated distance cut-off
-answers "not in the knowledge base" for off-topic questions. Raw results: `backend/eval/results/`.
+Same-language scenario, the production path. A per-model distance cut-off makes the
+copilot answer "not in the knowledge base" for off-topic questions instead of quoting an
+unrelated passage. Raw results: [`backend/eval/results/`](backend/eval/results/).
 
 ---
 
-## Tests & evals
+## Development
 
 ```bash
 cd backend
@@ -200,44 +183,42 @@ pip install -r requirements-dev.txt
 # Database tests need a dedicated, empty database (seed data would skew assertions)
 docker compose exec db createdb -U autocopilot autocopilot_test
 export TEST_DATABASE_URL=postgresql+psycopg://autocopilot:autocopilot@localhost:5432/autocopilot_test
-export TEST_REDIS_URL=redis://localhost:6379/15   # separate logical DB for rate-limit tests
+export TEST_REDIS_URL=redis://localhost:6379/15
 
-pytest -q        # tests whose URL is not set are skipped
-python -m eval.run
-# EVAL_LIVE=1 python -m eval.run   # live Claude when key is set
+ruff check . ../scripts && mypy app tests eval
+pytest -q                                   # tests whose database URL is unset are skipped
+python -m eval.retrieval --save my-run      # retrieval metrics, in a rolled-back transaction
 
-# Retrieval quality (recall@k, MRR, latency) on a labelled PL/EN question set.
-# Runs inside a rolled-back transaction against DATABASE_URL, so the index is not modified.
-python -m eval.retrieval --save my-run   # writes eval/results/retrieval-my-run.json
+cd ../frontend && npm ci && npm run typecheck && npm run lint && npm run build
 ```
 
-Why tests use a real Postgres: [ADR 0002](docs/decisions/0002-test-against-real-postgres.md).
+CI runs all of the above on every pull request, plus a build of both production images;
+`main` accepts changes only through pull requests with passing checks.
 
----
-
-## API surface
+### API surface
 
 | Method | Path | Notes |
 |--------|------|-------|
-| POST | `/api/auth/register`, `/api/auth/login` | JWT |
-| GET/POST | `/api/listings` | filters + create |
-| POST | `/api/listings/{id}/images` | multipart upload |
-| POST | `/api/listings/{id}/images/presign` | presigned PUT (S3) |
-| POST | `/api/copilot/turn` | LangGraph turn |
-| POST | `/api/admin/reindex` | RAG ingest (admin only) |
-| GET | `/health/live` | liveness (process up) |
-| GET | `/health/ready` | readiness: db / storage / redis, 503 if any fails |
+| POST | `/api/auth/register`, `/api/auth/login` | JWT; email verification outside demo mode |
+| GET | `/api/listings` | filters, sorting, paging |
+| POST / PATCH / DELETE | `/api/listings[/{id}]` | owner only; validated as a whole listing |
+| POST | `/api/listings/{id}/images` | multipart; type detected from the bytes |
+| POST | `/api/copilot/turn` | one copilot turn |
+| POST | `/api/admin/reindex` | admin only |
+| GET | `/health/live`, `/health/ready` | readiness returns 503 when a dependency fails |
 
 ---
 
-## Limitations (honest)
+## Known limitations
 
-- No payments, P2P chat, Kubernetes, or marketplace scraping  
-- Small curated knowledge corpus in Polish and English (`knowledge/pl/`, `knowledge/en/`, see [ADR 0005](docs/decisions/0005-localized-knowledge-base.md))  
-- Offline heuristics instead of an LLM when no Anthropic key is configured  
-
----
+- With an API key, the router still asks the model for JSON in plain text and parses it;
+  moving to schema-validated structured output and server-side conversation state is the
+  next planned change.
+- Conversation history is sent by the client on each turn.
+- No payments or buyer-seller messaging.
+- The knowledge base is small (five documents per language); metric differences of a few
+  questions are directional, not statistically strong.
 
 ## License
 
-Portfolio / educational use.
+[MIT](LICENSE)
