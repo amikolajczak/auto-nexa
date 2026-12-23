@@ -1,0 +1,431 @@
+[
+  {
+    "id": "sell_step_by_step_pl",
+    "lang": "pl",
+    "tags": [
+      "long"
+    ],
+    "turns": [
+      {
+        "user": "Sprzedam VW Golfa 2016, 150 tys km",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "VII",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "benzyna, 1395 cm3, 125 KM",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "manualna",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "na przód",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "hatchback",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "38 tys zł",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Volkswagen",
+          "model": "Golf",
+          "generation": "VII (2012-2020)",
+          "year": 2016,
+          "mileage": 150000,
+          "fuel": "petrol",
+          "engine_capacity_cc": 1395,
+          "engine_power_hp": 125,
+          "transmission": "manual",
+          "drivetrain": "fwd",
+          "body_type": "hatchback",
+          "price": 38000
+        },
+        "next_missing": "vin"
+      }
+    }
+  },
+  {
+    "id": "sell_step_by_step_en",
+    "lang": "en",
+    "tags": [
+      "long"
+    ],
+    "turns": [
+      {
+        "user": "I want to sell my Toyota Yaris from 2019, 62,000 km",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "XP130",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Hybrid, 1497 cc, 100 hp",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Automatic, front-wheel drive",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Hatchback, asking 54,000 PLN",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Toyota",
+          "model": "Yaris",
+          "generation": "XP130 (2011-2020)",
+          "year": 2019,
+          "mileage": 62000,
+          "fuel": "hybrid",
+          "engine_capacity_cc": 1497,
+          "engine_power_hp": 100,
+          "transmission": "automatic",
+          "drivetrain": "fwd",
+          "body_type": "hatchback",
+          "price": 54000
+        },
+        "next_missing": "vin"
+      }
+    }
+  },
+  {
+    "id": "sell_mileage_correction_pl",
+    "lang": "pl",
+    "tags": [
+      "correction"
+    ],
+    "turns": [
+      {
+        "user": "Sprzedaję Skodę Octavię III, 2015, 210 tys km, diesel",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "1968 cm3, 150 KM, manual",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Przepraszam, pomyliłem się: przebieg to 201 tys, nie 210",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "kombi, napęd na przód, 41 500 zł",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Skoda",
+          "model": "Octavia",
+          "generation": "III (2012-2020)",
+          "year": 2015,
+          "mileage": 201000,
+          "fuel": "diesel",
+          "engine_capacity_cc": 1968,
+          "engine_power_hp": 150,
+          "transmission": "manual",
+          "drivetrain": "fwd",
+          "body_type": "kombi",
+          "price": 41500
+        },
+        "next_missing": "vin"
+      }
+    }
+  },
+  {
+    "id": "sell_price_correction_en",
+    "lang": "en",
+    "tags": [
+      "correction"
+    ],
+    "turns": [
+      {
+        "user": "Selling a Kia Sportage IV, 2018, 98k km, petrol, 1591 cc, 132 hp",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Manual, front-wheel drive, SUV, 69,900 PLN",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Actually, make the price 67,500",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Kia",
+          "model": "Sportage",
+          "generation": "IV (2015-2021)",
+          "year": 2018,
+          "mileage": 98000,
+          "fuel": "petrol",
+          "engine_capacity_cc": 1591,
+          "engine_power_hp": 132,
+          "transmission": "manual",
+          "drivetrain": "fwd",
+          "body_type": "suv",
+          "price": 67500
+        },
+        "next_missing": "vin"
+      }
+    }
+  },
+  {
+    "id": "sell_question_in_between_pl",
+    "lang": "pl",
+    "tags": [
+      "switch",
+      "knowledge"
+    ],
+    "turns": [
+      {
+        "user": "Sprzedam BMW serii 3 F30 z 2014, 180 tys km, diesel",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Ile zdjęć mogę dodać do ogłoszenia?",
+        "intent": "knowledge_rag"
+      },
+      {
+        "user": "ok, 1995 cm3, 184 KM, automat",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "BMW",
+          "model": "Seria 3",
+          "generation": "F30 (2011-2019)",
+          "year": 2014,
+          "mileage": 180000,
+          "fuel": "diesel",
+          "engine_capacity_cc": 1995,
+          "engine_power_hp": 184,
+          "transmission": "automatic"
+        },
+        "next_missing": "drivetrain"
+      }
+    }
+  },
+  {
+    "id": "sell_question_in_between_en",
+    "lang": "en",
+    "tags": [
+      "switch",
+      "knowledge"
+    ],
+    "turns": [
+      {
+        "user": "I'd like to sell a Tesla Model 3, 2021, 45,000 km",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "How long does a listing stay active?",
+        "intent": "knowledge_rag"
+      },
+      {
+        "user": "It's the only generation there is. Electric, 325 hp, automatic, all-wheel drive",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Tesla",
+          "model": "Model 3",
+          "generation": "I (2017-)",
+          "year": 2021,
+          "mileage": 45000,
+          "fuel": "electric",
+          "engine_power_hp": 325,
+          "transmission": "automatic",
+          "drivetrain": "awd"
+        },
+        "next_missing": "body_type"
+      }
+    }
+  },
+  {
+    "id": "sell_then_buy_pl",
+    "lang": "pl",
+    "tags": [
+      "switch"
+    ],
+    "turns": [
+      {
+        "user": "Sprzedam Seata Altea 2012, 180 tys km, diesel",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "A właściwie to chcę kupić coś nowszego: SUV, benzyna, od 2019, do 90 tys zł",
+        "intent": "buy_search"
+      }
+    ],
+    "expect": {
+      "filters": {
+        "facts": {
+          "body_type": "suv",
+          "fuel": "petrol",
+          "year_min": 2019,
+          "price_max": 90000
+        }
+      }
+    }
+  },
+  {
+    "id": "buy_refined_over_turns_en",
+    "lang": "en",
+    "tags": [
+      "long"
+    ],
+    "turns": [
+      {
+        "user": "Looking for a diesel estate car",
+        "intent": "buy_search"
+      },
+      {
+        "user": "Under 60k PLN",
+        "intent": "buy_search"
+      },
+      {
+        "user": "2017 or newer, automatic",
+        "intent": "buy_search"
+      }
+    ],
+    "expect": {
+      "filters": {
+        "facts": {
+          "fuel": "diesel",
+          "body_type": "kombi",
+          "price_max": 60000,
+          "year_min": 2017,
+          "transmission": "automatic"
+        }
+      }
+    }
+  },
+  {
+    "id": "buy_with_distractor_pl",
+    "lang": "pl",
+    "tags": [
+      "distractor"
+    ],
+    "turns": [
+      {
+        "user": "Szukam Toyoty Corolli",
+        "intent": "buy_search"
+      },
+      {
+        "user": "Budżet do 70 tys zł. Mój obecny samochód ma 250 tys km przebiegu, więc chcę coś poniżej 100 tys km",
+        "intent": "buy_search"
+      }
+    ],
+    "expect": {
+      "filters": {
+        "facts": {
+          "make": "Toyota",
+          "model": "Corolla",
+          "price_max": 70000,
+          "mileage_max": 100000
+        }
+      }
+    }
+  },
+  {
+    "id": "sell_then_thanks_pl",
+    "lang": "pl",
+    "tags": [],
+    "turns": [
+      {
+        "user": "Sprzedam VW Golfa VII z 2016, 150 tys km, benzyna",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "Dzięki, na razie tyle",
+        "intent": "other"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Volkswagen",
+          "model": "Golf",
+          "generation": "VII (2012-2020)",
+          "year": 2016,
+          "mileage": 150000,
+          "fuel": "petrol"
+        },
+        "next_missing": "engine_capacity_cc"
+      }
+    }
+  },
+  {
+    "id": "knowledge_follow_up_en",
+    "lang": "en",
+    "tags": [
+      "knowledge"
+    ],
+    "turns": [
+      {
+        "user": "Can I edit my listing after publishing it?",
+        "intent": "knowledge_rag"
+      },
+      {
+        "user": "And how long do I have to do that?",
+        "intent": "knowledge_rag"
+      }
+    ],
+    "expect": {}
+  },
+  {
+    "id": "sell_with_distractor_en",
+    "lang": "en",
+    "tags": [
+      "distractor"
+    ],
+    "turns": [
+      {
+        "user": "Selling my 2016 Golf VII, 150,000 km, petrol. I paid 52,000 for it in 2017.",
+        "intent": "sell_listing"
+      },
+      {
+        "user": "1395 cc, 125 hp, manual",
+        "intent": "sell_listing"
+      }
+    ],
+    "expect": {
+      "draft": {
+        "facts": {
+          "make": "Volkswagen",
+          "model": "Golf",
+          "generation": "VII (2012-2020)",
+          "year": 2016,
+          "mileage": 150000,
+          "fuel": "petrol",
+          "engine_capacity_cc": 1395,
+          "engine_power_hp": 125,
+          "transmission": "manual"
+        },
+        "next_missing": "drivetrain"
+      }
+    }
+  }
+]
