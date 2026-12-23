@@ -246,7 +246,7 @@ pytest -q                                   # tests whose database URL is unset 
 python -m eval.retrieval --check            # retrieval metrics, in a rolled-back transaction
 python -m eval.copilot --check              # copilot contract, offline; --live calls the API (costs money)
 
-cd ../frontend && npm ci && npm run typecheck && npm run lint && npm run build
+cd ../frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build
 ```
 
 CI runs all of the above on every pull request (the evals with `--check`), plus a build of
