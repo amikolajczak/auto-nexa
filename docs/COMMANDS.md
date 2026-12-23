@@ -154,8 +154,10 @@ $env:TEST_REDIS_URL="redis://localhost:6379/15"
 pytest -q
 python -m eval.retrieval --check      # --check: exit 1 below eval/thresholds.json, as in CI
 python -m eval.copilot --check
-# Live Claude (costs money; about $0.004 per run on Haiku):
+python -m eval.conversations --check   # whole conversations through the production turn
+# Live Claude (costs money; about $0.005 and $0.008 per run on Haiku):
 # python -m eval.copilot --live --check --save my-run
+# python -m eval.conversations --live --check --save my-run
 ```
 
 On GitHub the live eval runs only by hand: Actions → "Eval (live LLM)" → Run workflow,

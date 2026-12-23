@@ -1,7 +1,7 @@
 name: Eval (live LLM)
 
 # Runs the copilot and conversation evals against the real model. Costs money (about $0.005 and
-# CONV_COST per run on Haiku), so it only runs when started by hand: Actions -> "Eval (live LLM)" -> Run workflow.
+# $0.008 per run on Haiku), so it only runs when started by hand: Actions -> "Eval (live LLM)" -> Run workflow.
 on:
   workflow_dispatch:
     inputs:

@@ -1,0 +1,480 @@
+{
+  "date": "2026-12-23T14:10:43+00:00",
+  "model": "offline",
+  "retrieval": {
+    "mode": "vector",
+    "embeddings": {
+      "provider": "local",
+      "model": "intfloat/multilingual-e5-large",
+      "dims": 1024
+    }
+  },
+  "conversations": 12,
+  "turns": 38,
+  "passed": 0,
+  "turn_intent_accuracy": 0.737,
+  "final_fact_recall": 0.245,
+  "conversations_with_invented_facts": 0,
+  "slices": {
+    "correction": {
+      "conversations": 2,
+      "passed": 0
+    },
+    "distractor": {
+      "conversations": 2,
+      "passed": 0
+    },
+    "knowledge": {
+      "conversations": 3,
+      "passed": 0
+    },
+    "long": {
+      "conversations": 3,
+      "passed": 0
+    },
+    "switch": {
+      "conversations": 3,
+      "passed": 0
+    }
+  },
+  "usage": null,
+  "cost_usd": null,
+  "failures": [
+    {
+      "id": "sell_step_by_step_pl",
+      "wrong_intents": [
+        {
+          "turn": 6,
+          "expected": "sell_listing",
+          "got": "other"
+        },
+        {
+          "turn": 7,
+          "expected": "sell_listing",
+          "got": "other"
+        }
+      ],
+      "wrong": {
+        "make": {
+          "expected": "Volkswagen",
+          "got": null
+        },
+        "model": {
+          "expected": "Golf",
+          "got": null
+        },
+        "generation": {
+          "expected": "VII (2012-2020)",
+          "got": null
+        },
+        "mileage": {
+          "expected": 150000,
+          "got": 125
+        },
+        "engine_capacity_cc": {
+          "expected": 1395,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 125,
+          "got": null
+        },
+        "transmission": {
+          "expected": "manual",
+          "got": null
+        },
+        "drivetrain": {
+          "expected": "fwd",
+          "got": null
+        },
+        "body_type": {
+          "expected": "hatchback",
+          "got": null
+        },
+        "price": {
+          "expected": "38000",
+          "got": null
+        }
+      },
+      "next_missing": {
+        "expected": "vin",
+        "got": "make"
+      }
+    },
+    {
+      "id": "sell_step_by_step_en",
+      "wrong": {
+        "generation": {
+          "expected": "XP130 (2011-2020)",
+          "got": null
+        },
+        "mileage": {
+          "expected": 62000,
+          "got": 0
+        },
+        "fuel": {
+          "expected": "hybrid",
+          "got": null
+        },
+        "engine_capacity_cc": {
+          "expected": 1497,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 100,
+          "got": null
+        },
+        "transmission": {
+          "expected": "automatic",
+          "got": null
+        },
+        "drivetrain": {
+          "expected": "fwd",
+          "got": null
+        },
+        "body_type": {
+          "expected": "hatchback",
+          "got": null
+        },
+        "price": {
+          "expected": "54000",
+          "got": "0"
+        }
+      },
+      "next_missing": {
+        "expected": "vin",
+        "got": "generation"
+      }
+    },
+    {
+      "id": "sell_mileage_correction_pl",
+      "wrong_intents": [
+        {
+          "turn": 1,
+          "expected": "sell_listing",
+          "got": "other"
+        },
+        {
+          "turn": 2,
+          "expected": "sell_listing",
+          "got": "other"
+        },
+        {
+          "turn": 3,
+          "expected": "sell_listing",
+          "got": "other"
+        },
+        {
+          "turn": 4,
+          "expected": "sell_listing",
+          "got": "other"
+        }
+      ],
+      "wrong": {
+        "make": {
+          "expected": "Skoda",
+          "got": null
+        },
+        "model": {
+          "expected": "Octavia",
+          "got": null
+        },
+        "generation": {
+          "expected": "III (2012-2020)",
+          "got": null
+        },
+        "year": {
+          "expected": 2015,
+          "got": null
+        },
+        "mileage": {
+          "expected": 201000,
+          "got": null
+        },
+        "fuel": {
+          "expected": "diesel",
+          "got": null
+        },
+        "engine_capacity_cc": {
+          "expected": 1968,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 150,
+          "got": null
+        },
+        "transmission": {
+          "expected": "manual",
+          "got": null
+        },
+        "drivetrain": {
+          "expected": "fwd",
+          "got": null
+        },
+        "body_type": {
+          "expected": "kombi",
+          "got": null
+        },
+        "price": {
+          "expected": "41500",
+          "got": null
+        }
+      },
+      "next_missing": {
+        "expected": "vin",
+        "got": null
+      }
+    },
+    {
+      "id": "sell_price_correction_en",
+      "wrong": {
+        "generation": {
+          "expected": "IV (2015-2021)",
+          "got": null
+        },
+        "engine_capacity_cc": {
+          "expected": 1591,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 132,
+          "got": null
+        },
+        "transmission": {
+          "expected": "manual",
+          "got": null
+        },
+        "drivetrain": {
+          "expected": "fwd",
+          "got": null
+        },
+        "body_type": {
+          "expected": "suv",
+          "got": null
+        },
+        "price": {
+          "expected": "67500",
+          "got": "900"
+        }
+      },
+      "next_missing": {
+        "expected": "vin",
+        "got": "generation"
+      }
+    },
+    {
+      "id": "sell_question_in_between_pl",
+      "wrong_intents": [
+        {
+          "turn": 2,
+          "expected": "knowledge_rag",
+          "got": "sell_listing"
+        }
+      ],
+      "wrong": {
+        "model": {
+          "expected": "Seria 3",
+          "got": null
+        },
+        "generation": {
+          "expected": "F30 (2011-2019)",
+          "got": null
+        },
+        "year": {
+          "expected": 2014,
+          "got": 1995
+        },
+        "mileage": {
+          "expected": 180000,
+          "got": 184
+        },
+        "engine_capacity_cc": {
+          "expected": 1995,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 184,
+          "got": null
+        },
+        "transmission": {
+          "expected": "automatic",
+          "got": null
+        }
+      },
+      "next_missing": {
+        "expected": "drivetrain",
+        "got": "model"
+      }
+    },
+    {
+      "id": "sell_question_in_between_en",
+      "wrong": {
+        "generation": {
+          "expected": "I (2017-)",
+          "got": null
+        },
+        "mileage": {
+          "expected": 45000,
+          "got": 0
+        },
+        "fuel": {
+          "expected": "electric",
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 325,
+          "got": null
+        },
+        "transmission": {
+          "expected": "automatic",
+          "got": null
+        },
+        "drivetrain": {
+          "expected": "awd",
+          "got": null
+        }
+      },
+      "next_missing": {
+        "expected": "body_type",
+        "got": "generation"
+      }
+    },
+    {
+      "id": "sell_then_buy_pl",
+      "wrong_intents": [
+        {
+          "turn": 2,
+          "expected": "buy_search",
+          "got": "sell_listing"
+        }
+      ],
+      "wrong": {
+        "year_min": {
+          "expected": 2019,
+          "got": null
+        },
+        "price_max": {
+          "expected": "90000",
+          "got": null
+        },
+        "fuel": {
+          "expected": "petrol",
+          "got": null
+        },
+        "body_type": {
+          "expected": "suv",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "buy_refined_over_turns_en",
+      "wrong": {
+        "year_min": {
+          "expected": 2017,
+          "got": null
+        },
+        "price_max": {
+          "expected": "60000",
+          "got": null
+        },
+        "fuel": {
+          "expected": "diesel",
+          "got": null
+        },
+        "transmission": {
+          "expected": "automatic",
+          "got": null
+        },
+        "body_type": {
+          "expected": "kombi",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "buy_with_distractor_pl",
+      "wrong": {
+        "make": {
+          "expected": "Toyota",
+          "got": null
+        },
+        "model": {
+          "expected": "Corolla",
+          "got": null
+        },
+        "mileage_max": {
+          "expected": 100000,
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "sell_then_thanks_pl",
+      "wrong_intents": [
+        {
+          "turn": 2,
+          "expected": "other",
+          "got": "sell_listing"
+        }
+      ],
+      "wrong": {
+        "make": {
+          "expected": "Volkswagen",
+          "got": null
+        },
+        "model": {
+          "expected": "Golf",
+          "got": null
+        },
+        "generation": {
+          "expected": "VII (2012-2020)",
+          "got": null
+        }
+      },
+      "next_missing": {
+        "expected": "engine_capacity_cc",
+        "got": "make"
+      }
+    },
+    {
+      "id": "knowledge_follow_up_en",
+      "wrong_intents": [
+        {
+          "turn": 1,
+          "expected": "knowledge_rag",
+          "got": "other"
+        }
+      ]
+    },
+    {
+      "id": "sell_with_distractor_en",
+      "wrong": {
+        "generation": {
+          "expected": "VII (2012-2020)",
+          "got": null
+        },
+        "mileage": {
+          "expected": 150000,
+          "got": 0
+        },
+        "engine_capacity_cc": {
+          "expected": 1395,
+          "got": null
+        },
+        "engine_power_hp": {
+          "expected": 125,
+          "got": null
+        },
+        "transmission": {
+          "expected": "manual",
+          "got": null
+        }
+      },
+      "next_missing": {
+        "expected": "drivetrain",
+        "got": "generation"
+      }
+    }
+  ]
+}

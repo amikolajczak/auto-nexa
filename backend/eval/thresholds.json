@@ -21,5 +21,10 @@
   "conversations-offline": {
     "turn_intent_accuracy": 0.7,
     "final_fact_recall": 0.2
+  },
+  "conversations-live": {
+    "passed": 10,
+    "turn_intent_accuracy": 0.97,
+    "final_fact_recall": 0.95
   }
 }
