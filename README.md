@@ -293,11 +293,18 @@ FastAPI's 422 list, with the code in each issue's `type` ([ADR 0012](docs/decisi
   run through the graph (draft merging, thread storage) are covered by tests, not measured.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
-- No payments or buyer-seller messaging.
 - Verification and password-reset emails are Polish only: the account does not store a
   preferred language yet ([ADR 0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md)).
 - The knowledge base is small (five documents per language); metric differences of a few
   questions are directional, not statistically strong.
+
+## Out of scope by design
+
+- **Buyer-seller messaging.** A listing shows the seller's first name and phone number as a
+  `tel:` link, taken from the account rather than typed into the listing. Many sellers do
+  not read messages on portals or by email, but they do answer the phone.
+- **Payments.** A used car is paid for after the buyer has seen it in person and agreed the
+  price with the seller, so the marketplace takes no part in the transaction.
 
 ## License
 
