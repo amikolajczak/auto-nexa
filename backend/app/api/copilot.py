@@ -1,18 +1,25 @@
-"""Copilot turns (ADR 0011): open the thread, run the graph, store the completed turn.
+"""Copilot turns: JSON (`/turn`) or a Server-Sent Events stream (`/turn/stream`), ADR 0011.
 
-The database session is opened by `_execute` itself rather than through `Depends(get_db)`,
-so the turn controls its lifetime. Blocking work (database, Redis, embeddings) runs in worker
-threads, so a turn waiting on the model holds no thread.
+Both run the same `_execute`: open the thread, run the graph, store the completed turn. The
+stream additionally forwards the knowledge-base answer as it is written, then sends the full,
+validated response as its last event.
+
+The database session is opened by `_execute` itself rather than through `Depends(get_db)`:
+FastAPI closes yield-dependencies before a streaming body runs, and the graph needs the
+session while it streams. Blocking work (database, Redis, embeddings) runs in worker threads,
+so a turn waiting on the model holds no thread.
 """
 
 import asyncio
+import json
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -123,3 +130,59 @@ async def copilot_turn(
         return await _execute(sessions, user.id, body)
     except (LLMUnavailable, LLMOutputError) as exc:
         raise _failure(exc, user.id).as_http() from exc
+
+
+def _sse(event: str, data: object) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+async def _stream_turn(sessions: SessionFactory, user_id: int, body: CopilotTurnRequest) -> AsyncIterator[str]:
+    """`delta` events with answer text as it is generated, then `done` (the full response,
+    whose `assistant_message` replaces the streamed text) or `error` ({status, detail, retry_after})."""
+    pieces: asyncio.Queue[str | None] = asyncio.Queue()
+
+    async def forward(text: str) -> None:
+        await pieces.put(text)
+
+    async def run() -> CopilotTurnResponse:
+        try:
+            return await _execute(sessions, user_id, body, on_text=forward)
+        finally:
+            await pieces.put(None)
+
+    task = asyncio.create_task(run())
+    try:
+        while (piece := await pieces.get()) is not None:
+            yield _sse("delta", {"text": piece})
+        response = await task
+    except (LLMUnavailable, LLMOutputError) as exc:
+        failure = _failure(exc, user_id)
+        yield _sse("error", {"status": failure.status, "detail": failure.detail, "retry_after": failure.retry_after})
+        return
+    finally:
+        # The client went away mid-turn: stop the model call; nothing is stored.
+        if not task.done():
+            task.cancel()
+    yield _sse("done", response.model_dump(mode="json"))
+
+
+@router.post(
+    "/turn/stream",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "Server-Sent Events: delta, done, error"}},
+)
+async def copilot_turn_stream(
+    body: CopilotTurnRequest,
+    user: User = Depends(get_current_user),
+    sessions: SessionFactory = Depends(get_session_factory),
+) -> StreamingResponse:
+    # Authentication and the rate limit are checked before the stream starts, so they still
+    # come back as ordinary 401 / 429 responses.
+    await asyncio.to_thread(_enforce_rate_limit, user.id)
+    return StreamingResponse(
+        _stream_turn(sessions, user.id, body),
+        media_type="text/event-stream",
+        # No caching, and no proxy buffering (nginx honours X-Accel-Buffering), so events
+        # reach the browser as they are produced.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
