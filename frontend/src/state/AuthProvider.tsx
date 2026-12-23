@@ -1,13 +1,6 @@
-import React, { createContext, useContext, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import * as api from "../api/client";
-
-type AuthCtx = {
-  token: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-};
-
-const Ctx = createContext<AuthCtx | null>(null);
+import { AuthContext, type AuthCtx } from "./auth";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("ac_token"));
@@ -28,11 +21,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [token],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
-
-export function useAuth() {
-  const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("AuthProvider missing");
-  return ctx;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -106,11 +106,3 @@ export default function EquipmentPicker({ categories, value, onChange, className
     </div>
   );
 }
-
-export function equipmentLabel(value: string, categories: EquipmentCategory[]): string {
-  for (const cat of categories) {
-    const hit = cat.options.find((o) => o.value === value);
-    if (hit) return hit.label;
-  }
-  return value;
-}

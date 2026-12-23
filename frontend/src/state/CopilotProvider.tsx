@@ -1,18 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { ListingDraft, SearchFilters, SourceRef } from "../api/client";
-import { useI18n, type Lang } from "../i18n";
-
-export type ChatMsg = {
-  role: "user" | "assistant";
-  content: string;
-  /** Temporary row while a turn runs: a “thinking” label, then the answer as it streams. */
-  pending?: boolean;
-  /** The pending row already shows streamed answer text rather than the thinking label. */
-  streaming?: boolean;
-  sources?: SourceRef[];
-  /** Language the answer was given in, when it follows the question rather than the UI. */
-  answerLanguage?: Lang;
-};
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import type { ListingDraft, SearchFilters } from "../api/client";
+import { useI18n } from "../i18n";
+import { CopilotContext, isWelcomeMessage, type ChatMsg } from "./copilot";
 
 const emptyDraft: ListingDraft = {
   title: "",
@@ -47,26 +36,6 @@ const emptyDraft: ListingDraft = {
   equipment: [],
 };
 
-type CopilotCtx = {
-  messages: ChatMsg[];
-  setMessages: React.Dispatch<React.SetStateAction<ChatMsg[]>>;
-  draft: ListingDraft;
-  mergeDraft: (partial: ListingDraft) => void;
-  setDraft: React.Dispatch<React.SetStateAction<ListingDraft>>;
-  filters: SearchFilters;
-  setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
-  applyBuyFilters: (partial: SearchFilters) => void;
-  /** Server-side conversation to continue; null starts a new one (see ADR 0010). */
-  threadId: string | null;
-  setThreadId: (id: string | null) => void;
-  /** Reset chat UI and drop the thread id so the next turn starts a new conversation. */
-  resetChat: () => void;
-  /** Bumps on each reset — ignore in-flight responses from an older session. */
-  chatEpoch: number;
-};
-
-const Ctx = createContext<CopilotCtx | null>(null);
-
 function loadJson<T>(key: string, fallback: T): T {
   try {
     const raw = sessionStorage.getItem(key);
@@ -75,12 +44,6 @@ function loadJson<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
-}
-
-const WELCOME_MARKERS = ["Opisz auto do sprzedaży", "Describe a car to sell"];
-
-export function isWelcomeMessage(content: string): boolean {
-  return WELCOME_MARKERS.some((m) => content.startsWith(m));
 }
 
 export function CopilotProvider({ children }: { children: React.ReactNode }) {
@@ -239,11 +202,5 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
     ],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
-
-export function useCopilot() {
-  const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("CopilotProvider missing");
-  return ctx;
+  return <CopilotContext.Provider value={value}>{children}</CopilotContext.Provider>;
 }

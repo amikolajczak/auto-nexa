@@ -1,2 +1,3 @@
-export { I18nProvider, useI18n, useCatalogLabel } from "./I18nProvider";
+export { I18nProvider } from "./I18nProvider";
+export { useI18n, useCatalogLabel } from "./context";
 export type { Lang, TFunction } from "./types";
