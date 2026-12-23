@@ -16,7 +16,7 @@ class Outbox:
     def __init__(self) -> None:
         self.links: list[str] = []
 
-    def capture(self, *, to: str, first_name: str, **links: str) -> None:
+    def capture(self, *, to: str, first_name: str, language: str, **links: str) -> None:
         self.links.extend(links.values())
 
     def last_token(self) -> str:
