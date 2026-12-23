@@ -1,3 +1,5 @@
+"""The copilot graph: language check -> intent -> one branch per intent (ADR 0009)."""
+
 from functools import cache
 from typing import Any, Literal
 
@@ -8,19 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.graphs.nodes.language import detect_language, emit_unsupported_language
 from app.graphs.nodes.rag_nodes import generate_node, retrieve_node, validate_citations
-from app.graphs.nodes.route import emit_buy, emit_other, emit_sell, route_intent
+from app.graphs.nodes.route import buy, classify_intent, other, sell
 from app.graphs.state import CopilotState
+from app.llm.contracts import CopilotModel, Intent
+from app.llm.factory import get_copilot_model
+
+_BRANCH = {Intent.SELL: "sell", Intent.BUY: "buy", Intent.KNOWLEDGE: "retrieve", Intent.OTHER: "other"}
 
 
-def _branch(state: CopilotState) -> Literal["sell", "buy", "rag", "other"]:
-    intent = state.get("intent") or "other"
-    if intent == "sell_listing":
-        return "sell"
-    if intent == "buy_search":
-        return "buy"
-    if intent == "knowledge_rag":
-        return "rag"
-    return "other"
+def _branch(state: CopilotState) -> str:
+    return _BRANCH[state["intent"]]
 
 
 def _language_branch(state: CopilotState) -> Literal["unsupported", "supported"]:
@@ -31,14 +30,12 @@ def build_copilot_graph() -> CompiledStateGraph:
     graph = StateGraph(CopilotState)
     graph.add_node("detect_language", detect_language)
     graph.add_node("reject_language", emit_unsupported_language)
-    graph.add_node("route_intent", route_intent)
-    graph.add_node("sell", emit_sell)
-    graph.add_node("buy", emit_buy)
-    graph.add_node("other", emit_other)
+    graph.add_node("classify", classify_intent)
+    graph.add_node("sell", sell)
+    graph.add_node("buy", buy)
+    graph.add_node("other", other)
 
     def retrieve(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
-        # Request-scoped dependencies travel in the run config, so one compiled graph serves
-        # every request (and can later take a checkpointer).
         return retrieve_node(state, config["configurable"]["db"])
 
     graph.add_node("retrieve", retrieve)
@@ -47,22 +44,13 @@ def build_copilot_graph() -> CompiledStateGraph:
 
     graph.set_entry_point("detect_language")
     graph.add_conditional_edges(
-        "detect_language",
-        _language_branch,
-        {"unsupported": "reject_language", "supported": "route_intent"},
+        "detect_language", _language_branch, {"unsupported": "reject_language", "supported": "classify"}
     )
-    graph.add_edge("reject_language", END)
-    graph.add_conditional_edges(
-        "route_intent",
-        _branch,
-        {"sell": "sell", "buy": "buy", "rag": "retrieve", "other": "other"},
-    )
-    graph.add_edge("sell", END)
-    graph.add_edge("buy", END)
-    graph.add_edge("other", END)
+    graph.add_conditional_edges("classify", _branch, {name: name for name in _BRANCH.values()})
+    for terminal in ("reject_language", "sell", "buy", "other", "validate"):
+        graph.add_edge(terminal, END)
     graph.add_edge("retrieve", "generate")
     graph.add_edge("generate", "validate")
-    graph.add_edge("validate", END)
     return graph.compile()
 
 
@@ -72,5 +60,7 @@ def copilot_graph() -> CompiledStateGraph:
     return build_copilot_graph()
 
 
-def run_copilot(db: Session, state: CopilotState) -> CopilotState:
-    return copilot_graph().invoke(state, config={"configurable": {"db": db}})  # type: ignore[return-value]
+def run_copilot(db: Session, state: CopilotState, model: CopilotModel | None = None) -> CopilotState:
+    """Run one turn. Request-scoped dependencies (DB session, model) travel in the run config."""
+    config: RunnableConfig = {"configurable": {"db": db, "model": model or get_copilot_model()}}
+    return copilot_graph().invoke(state, config=config)  # type: ignore[return-value]

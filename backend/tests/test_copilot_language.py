@@ -10,16 +10,11 @@ from app.core.config import get_settings
 from app.graphs.copilot_graph import run_copilot
 from app.graphs.i18n_msgs import msg
 from app.graphs.state import CopilotState
+from app.llm.offline import OfflineCopilotModel
 from app.models.document import Document
 from app.rag.ingest import reindex_knowledge
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "knowledge"
-
-
-@pytest.fixture(autouse=True)
-def offline(monkeypatch: pytest.MonkeyPatch) -> None:
-    for module in ("app.llm.claude_client", "app.graphs.nodes.route", "app.graphs.nodes.rag_nodes"):
-        monkeypatch.setattr(f"{module}.get_anthropic", lambda: None)
 
 
 @pytest.fixture
@@ -29,7 +24,8 @@ def indexed(db_session: Session) -> Session:
 
 
 def _ask(db: Session, message: str, ui_lang: str) -> CopilotState:
-    return run_copilot(db, {"message": message, "lang": ui_lang, "conversation": [], "draft": None})
+    state: CopilotState = {"message": message, "lang": ui_lang, "history": [], "draft": None}
+    return run_copilot(db, state, model=OfflineCopilotModel())
 
 
 @pytest.mark.parametrize(
@@ -57,7 +53,7 @@ def test_unsupported_language_gets_a_notice_in_the_ui_language(indexed: Session)
 
     assert result["intent"] == "other"
     assert result["assistant_message"] == msg("pl", "unsupported_language")
-    assert result["sources"] == []
+    assert not result.get("sources")
 
 
 @pytest.mark.parametrize(("max_distance", "answers_from_docs"), [(0.0, False), (2.0, True)])

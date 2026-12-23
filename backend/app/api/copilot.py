@@ -9,12 +9,21 @@ from app.core.logging import get_logger
 from app.db.session import get_db
 from app.graphs.copilot_graph import run_copilot
 from app.llm.claude_client import user_facing_text
+from app.llm.contracts import ChatTurn
 from app.models.user import User
 from app.schemas.copilot import CopilotTurnRequest, CopilotTurnResponse, ListingDraft, SearchFilters, SourceRef
 from app.services.redis_client import check_rate_limit
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
 logger = get_logger(__name__)
+
+
+def _history(body: CopilotTurnRequest) -> list[ChatTurn]:
+    """Earlier turns sent by the client, without the current message it repeats at the end."""
+    turns = [ChatTurn("user" if m.role == "user" else "assistant", m.content) for m in body.conversation]
+    if turns and turns[-1].role == "user" and turns[-1].content.strip() == body.message.strip():
+        turns.pop()
+    return turns
 
 
 @router.post("/turn", response_model=CopilotTurnResponse)
@@ -40,14 +49,7 @@ def copilot_turn(
     started = time.perf_counter()
     try:
         result = run_copilot(
-            db,
-            {
-                "message": body.message,
-                "conversation": body.conversation,
-                "draft": body.draft,
-                "mode_hint": body.mode_hint,
-                "lang": body.lang or "pl",
-            },
+            db, {"message": body.message, "history": _history(body), "draft": body.draft, "lang": body.lang or "pl"}
         )
     except Exception as exc:
         logger.exception("copilot_turn_failed")
