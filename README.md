@@ -20,7 +20,7 @@ Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs
 |---|---|---|
 | Design decisions | Thirteen ADRs: the problem, the options considered, the choice and its costs, including choices that were measured and rejected | [Design decisions](#design-decisions), [`docs/decisions/`](docs/decisions/) |
 | Retrieval | Separate Polish and English corpora; the embedding model and chunk format chosen on a 40-question eval (hit@1 0.08 → 0.85); hybrid search implemented, measured worse and kept off | [Retrieval quality](#retrieval-quality), ADRs [0005](docs/decisions/0005-localized-knowledge-base.md)–[0007](docs/decisions/0007-hybrid-search-measured-not-default.md) |
-| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices; Haiku passes 46/46 for $0.005 a run | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
+| LLM contract | Four typed operations over structured outputs, no JSON parsed from text, refusals and malformed output as explicit errors; a 46-case eval with multi-turn, correction and injection slices (Haiku 46/46 for $0.005), and a whole-conversation eval through the production turn that found two defects the single-turn eval missed | [Copilot quality](#copilot-quality), [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
 | Data model | NULL means "does not apply", rules spanning fields are CHECK constraints in PostgreSQL, one active listing per VIN as a partial unique index; conversations stored server-side | [Data model](#data-model), ADRs [0008](docs/decisions/0008-listing-integrity-null-and-check.md), [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
 | Scalability | Stateless API, async model path with streamed answers, and what changes at 10× and 100× traffic, with measured costs per request | [`docs/scalability.md`](docs/scalability.md), [ADR 0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
 | Testing | Database tests against real PostgreSQL + pgvector; eval thresholds as a required CI check; Playwright end-to-end tests against the production images | [Quality gate](#quality-gate), [Development](#development) |
@@ -233,11 +233,33 @@ intent description. The other was a case that did not allow facts implied by the
 Raw reports: [`backend/eval/results/`](backend/eval/results/); see
 [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md).
 
+### Whole conversations
+
+`python -m eval.copilot` scores single model calls given a written history. `python -m
+eval.conversations` runs 12 scripted conversations (38 turns, Polish and English) through the
+same turn function the API uses: the history comes from the stored thread, the graph merges
+the draft, and the draft goes back with the next message the way the form sends it. A
+conversation passes when every turn is routed correctly, knowledge answers cite a source, the
+final draft or filters hold exactly the stated facts, and the copilot asks for the right field
+next.
+
+| Model | Conversations passed | Turn intent accuracy | Final fact recall | With invented facts | Cost of the run |
+|---|---|---|---|---|---|
+| Offline heuristics | 0 / 12 | 0.74 | 0.25 | 0 | – |
+| Claude Haiku 5.5 | 10 / 12 | 1.00 | 0.97 | 1 | $0.008 |
+
+The two failures are real defects that the single-turn eval missed:
+
+- **A search refined over several turns loses its earlier criteria.** Each turn returns only
+  the filters stated in that message, and the UI replaces the search with them.
+- **A purchase price is taken for the asking price.** "I paid 52,000 for it" became the price
+  of the listing, although the single-turn distractor cases pass.
+
 ### Quality gate
 
 Minimum scores live in [`backend/eval/thresholds.json`](backend/eval/thresholds.json), set
 just under the measurements above. Every pull request runs the retrieval eval with the
-production embedding model and the offline copilot eval, and fails if a score drops below
+production embedding model and the offline copilot and conversation evals, and fails if a score drops below
 its minimum. The live eval against Claude costs money, so it runs only when started by hand
 (Actions → "Eval (live LLM)"), with its own, stricter thresholds.
 
@@ -258,6 +280,7 @@ ruff check . ../scripts && mypy app tests eval
 pytest -q                                   # tests whose database URL is unset are skipped
 python -m eval.retrieval --check            # retrieval metrics, in a rolled-back transaction
 python -m eval.copilot --check              # copilot contract, offline; --live calls the API (costs money)
+python -m eval.conversations --check        # whole conversations, offline; --live as above
 
 cd ../frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build
 ```
@@ -290,8 +313,8 @@ FastAPI's 422 list, with the code in each issue's `type` ([ADR 0012](docs/decisi
 ## Known limitations
 
 - The copilot eval set (46 cases) is passed in full by Haiku, so it catches regressions but
-  cannot rank stronger models. It scores single turns given a history; whole conversations
-  run through the graph (draft merging, thread storage) are covered by tests, not measured.
+  cannot rank stronger models. The conversation eval is small (12 conversations), so it
+  finds defects rather than ranking models.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
 - The knowledge base is small (five documents per language); metric differences of a few
