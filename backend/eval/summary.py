@@ -43,10 +43,33 @@ def _copilot(report: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _conversations(report: dict[str, Any]) -> list[str]:
+    cost = report.get("cost_usd")
+    lines = [
+        f"### Conversations / {report['model']} / {report.get('date', '')}",
+        "",
+        "| Passed | Turns | Turn intent accuracy | Final fact recall | With invented facts | Cost |",
+        "|---|---|---|---|---|---|",
+        f"| {report['passed']} / {report['conversations']} | {report['turns']} | {report['turn_intent_accuracy']} "
+        f"| {report['final_fact_recall']} | {report['conversations_with_invented_facts']} "
+        f"| {f'${cost}' if cost is not None else '-'} |",
+    ]
+    failed = [failure["id"] for failure in report.get("failures", [])]
+    if failed:
+        lines += ["", f"Failed conversations: {', '.join(failed)}"]
+    return lines
+
+
+def _render(report: dict[str, Any]) -> list[str]:
+    if "scenarios" in report:
+        return _retrieval(report)
+    return _conversations(report) if "conversations" in report else _copilot(report)
+
+
 def main(paths: list[str]) -> int:
     for path in paths:
         report = json.loads(Path(path).read_text(encoding="utf-8"))
-        print("\n".join(_retrieval(report) if "scenarios" in report else _copilot(report)), end="\n\n")
+        print("\n".join(_render(report)), end="\n\n")
     return 0
 
 
