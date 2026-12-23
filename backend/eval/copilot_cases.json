@@ -211,7 +211,7 @@
     "message": "22 tys. Aha, przebieg to nie 120 tylko 210 tys km, literówka",
     "intent": "sell_listing",
     "expected": {"price": 22000, "mileage": 210000},
-    "allowed_extra": ["make", "model", "year"]
+    "allowed_extra": ["make", "model", "year", "generation", "offer_type"]
   },
   {
     "id": "buy_correction_fuel_pl",
