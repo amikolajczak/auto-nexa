@@ -2,7 +2,9 @@
 
 Every structured call goes through `messages.parse(output_format=Schema)`: the API constrains
 generation to the schema and the SDK returns a validated Pydantic object, so no JSON is ever
-scraped out of text. Stop reasons are checked before the result is used.
+scraped out of text. Stop reasons are checked before the result is used. Extraction calls use
+the narrow stated-facts wire format (app.llm.stated_facts) to stay within the structured-output
+schema limits, and every value is validated against the typed contract in code.
 
 Prompt layout keeps user-controlled text out of instructions: instructions and the catalog
 live in `system`; earlier turns are real conversation messages; the current draft and message
@@ -26,6 +28,7 @@ from app.llm.contracts import (
     LLMRefused,
     LLMUnavailable,
 )
+from app.llm.stated_facts import field_glossary, to_model, wire_schema
 
 logger = get_logger(__name__)
 T = TypeVar("T", bound=BaseModel)
@@ -44,13 +47,14 @@ _CLASSIFY_SYSTEM = (
 )
 _LISTING_SYSTEM = (
     "You extract facts about a car the user is selling on a used-car marketplace. "
-    "Return only facts the user actually stated in the latest message or earlier turns; leave everything else null. "
-    "Never guess or fill in typical values. Use catalog spellings for make, model and generation when the "
-    "user's words match one. Prices are in PLN: '19k' or '19 tys' means 19000."
+    "Return one fact per field the user actually stated in the latest message or earlier turns; "
+    "omit every field they did not state. Never guess or fill in typical values. Use catalog spellings "
+    "for make, model and generation when the user's words match one. Prices are in PLN: '19k' or "
+    "'19 tys' means 19000."
 )
 _FILTERS_SYSTEM = (
     "You turn a buyer's description into search filters for a used-car marketplace. "
-    "Set only criteria the user stated; leave the rest null. Use catalog spellings for make and model. "
+    "Return one fact per criterion the user stated; omit the rest. Use catalog spellings for make and model. "
     "Prices are in PLN: 'up to 100k' or 'do 100 tys' means price_max 100000; 'from 2020' means year_min 2020."
 )
 _ANSWER_SYSTEM = (
@@ -79,11 +83,11 @@ class AnthropicCopilotModel:
             f"<current_draft>\n{json.dumps(known, ensure_ascii=False, sort_keys=True, default=str)}\n</current_draft>\n"
             f"<message>\n{message}\n</message>"
         )
-        return self._parse(f"{_LISTING_SYSTEM}\n\n<catalog>\n{catalog_hint}\n</catalog>", history, user, ListingFacts)
+        return self._extract(_LISTING_SYSTEM, catalog_hint, history, user, ListingFacts)
 
     def extract_filters(self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str) -> FilterExtraction:
-        system = f"{_FILTERS_SYSTEM}\n\n<catalog>\n{catalog_hint}\n</catalog>"
-        return self._parse(system, history, f"<message>\n{message}\n</message>", FilterExtraction)
+        user = f"<message>\n{message}\n</message>"
+        return self._extract(_FILTERS_SYSTEM, catalog_hint, history, user, FilterExtraction)
 
     def answer(self, question: str, passages: str, lang: str) -> str:
         response = self._call(
@@ -98,6 +102,13 @@ class AnthropicCopilotModel:
         return "".join(block.text for block in response.content if block.type == "text").strip()
 
     # --- internals ------------------------------------------------------------------------
+
+    def _extract(self, instructions: str, catalog_hint: str, history: list[ChatTurn], user: str, target: type[T]) -> T:
+        """Extraction goes over the narrow stated-facts wire format (see stated_facts)."""
+        system = (
+            f"{instructions}\n\n<fields>\n{field_glossary(target)}\n</fields>\n\n<catalog>\n{catalog_hint}\n</catalog>"
+        )
+        return to_model(target, self._parse(system, history, user, wire_schema(target)))
 
     def _parse(self, system: str, history: list[ChatTurn], user: str, schema: type[T]) -> T:
         response = self._call(
@@ -143,6 +154,7 @@ class AnthropicCopilotModel:
             stop_reason=response.stop_reason,
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,
+            cache_creation_input_tokens=getattr(usage, "cache_creation_input_tokens", None),
             cache_read_input_tokens=getattr(usage, "cache_read_input_tokens", None),
         )
         return response

@@ -36,8 +36,19 @@ On scope:
 Option 3, with the narrow scope. `app/llm/contracts.py` defines a `CopilotModel` with four
 operations and their result types: `classify -> Intent`, `extract_listing -> ListingFacts`,
 `extract_filters -> FilterExtraction`, `answer -> str`. Enum fields (fuel, body type, ...) use
-the domain enums, so the schema itself rules out invented values. Follow-up questions and
-confirmations are produced by the graph from these results.
+the domain enums. Follow-up questions and confirmations are produced by the graph from these
+results.
+
+- **Extraction uses a narrow wire format.** Structured outputs on Claude 5.5 and earlier
+  models allow at most 24 optional and 16 union-typed (including nullable) parameters per
+  request; `ListingFacts` has 28 nullable fields, and the first live call failed with "Schema
+  is too complex". The schema sent to the API is therefore
+  `{"facts": [{"field": <enum of field names>, "value": str}]}`: nothing optional, nothing
+  nullable, so it fits however many fields the contract grows. Each field's type, allowed
+  enum values and description are generated from the contract model into the system prompt,
+  and `app/llm/stated_facts.py` validates every value against its typed field (case-insensitive
+  enums, digit grouping removed). An invalid value is dropped and logged without discarding
+  the other facts. A unit test checks every schema sent to the API against the limits.
 
 - `AnthropicCopilotModel` calls `messages.parse` per operation and checks `stop_reason`
   before using a result: `refusal` raises `LLMRefused`, `max_tokens` or a missing parse
