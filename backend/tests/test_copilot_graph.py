@@ -1,3 +1,4 @@
+import asyncio
 from typing import cast
 
 import pytest
@@ -23,7 +24,7 @@ def test_runs_reuse_the_compiled_graph(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(graph_module, "build_copilot_graph", counting)
     graph_module.copilot_graph.cache_clear()
     for message in ("Selling a Seat Altea 2012", "Looking to buy petrol from 2020"):
-        run_copilot(cast(Session, None), {"message": message, "lang": "en", "history": [], "draft": None})
+        asyncio.run(run_copilot(cast(Session, None), {"message": message, "lang": "en", "history": [], "draft": None}))
 
     assert builds == 1
     graph_module.copilot_graph.cache_clear()

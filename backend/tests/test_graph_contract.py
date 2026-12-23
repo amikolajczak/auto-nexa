@@ -1,5 +1,6 @@
 """The graph against a scripted CopilotModel: each branch, and what code (not the model) decides."""
 
+import asyncio
 from dataclasses import dataclass, field
 from typing import cast
 
@@ -10,7 +11,7 @@ from app.domain.enums import Fuel
 from app.graphs.copilot_graph import run_copilot
 from app.graphs.i18n_msgs import msg
 from app.graphs.state import CopilotState
-from app.llm.contracts import ChatTurn, FilterExtraction, Intent, ListingFacts, LLMRefused, LLMUnavailable
+from app.llm.contracts import ChatTurn, FilterExtraction, Intent, ListingFacts, LLMRefused, LLMUnavailable, TextSink
 from app.schemas.copilot import ListingDraft
 
 
@@ -24,32 +25,34 @@ class ScriptedModel:
     seen_draft: dict[str, object] = field(default_factory=dict)
     raise_on_classify: Exception | None = None
 
-    def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
+    async def classify(self, message: str, history: list[ChatTurn], lang: str) -> Intent:
         self.calls.append("classify")
         self.seen_history = history
         if self.raise_on_classify:
             raise self.raise_on_classify
         return self.intent
 
-    def extract_listing(
+    async def extract_listing(
         self, message: str, history: list[ChatTurn], draft: dict[str, object], catalog_hint: str, lang: str
     ) -> ListingFacts:
         self.calls.append("extract_listing")
         self.seen_draft = draft
         return self.facts
 
-    def extract_filters(self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str) -> FilterExtraction:
+    async def extract_filters(
+        self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str
+    ) -> FilterExtraction:
         self.calls.append("extract_filters")
         return self.filters
 
-    def answer(self, question: str, passages: str, lang: str) -> str:
+    async def answer(self, question: str, passages: str, lang: str, on_text: TextSink | None = None) -> str:
         self.calls.append("answer")
         return "unused"
 
 
 def _run(model: ScriptedModel, message: str = "hello", **state: object) -> CopilotState:
     base: CopilotState = {"message": message, "lang": "en", "history": [], "draft": None}
-    return run_copilot(cast(Session, None), {**base, **state}, model=model)  # type: ignore[typeddict-item]
+    return asyncio.run(run_copilot(cast(Session, None), {**base, **state}, model=model))  # type: ignore[typeddict-item]
 
 
 def test_sell_merges_facts_into_the_draft_and_code_asks_for_the_next_field() -> None:

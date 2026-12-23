@@ -55,8 +55,8 @@ def model_from(config: RunnableConfig) -> CopilotModel:
     return config["configurable"]["model"]
 
 
-def classify_intent(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
-    intent = model_from(config).classify(state["message"], state.get("history") or [], state.get("lang") or "pl")
+async def classify_intent(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
+    intent = await model_from(config).classify(state["message"], state.get("history") or [], state.get("lang") or "pl")
     return {"intent": intent}
 
 
@@ -106,11 +106,11 @@ def next_sell_step(draft: ListingDraft, lang: str) -> dict[str, Any]:
     }
 
 
-def sell(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
+async def sell(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     lang = state.get("lang") or "pl"
     existing = state.get("draft") or ListingDraft()
     known = existing.model_dump(mode="json")
-    facts = model_from(config).extract_listing(
+    facts = await model_from(config).extract_listing(
         state["message"], state.get("history") or [], known, catalog_hint_for_prompt(known), lang
     )
     incoming = facts.model_dump(mode="json", exclude_none=True)
@@ -121,9 +121,9 @@ def sell(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     return next_sell_step(merge_draft(existing, incoming), lang)
 
 
-def buy(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
+async def buy(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     lang = state.get("lang") or "pl"
-    extracted = model_from(config).extract_filters(
+    extracted = await model_from(config).extract_filters(
         state["message"], state.get("history") or [], catalog_hint_for_prompt({}), lang
     )
     filters = SearchFilters.model_validate(normalize_draft_dict(extracted.model_dump(mode="json", exclude_none=True)))

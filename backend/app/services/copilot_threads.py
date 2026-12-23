@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from app.core.logging import get_logger
 from app.llm.contracts import ChatTurn
 from app.models.copilot import CopilotMessage, CopilotThread
-from app.models.user import User
 
 logger = get_logger(__name__)
 
@@ -23,14 +22,14 @@ logger = get_logger(__name__)
 HISTORY_TURNS = 8
 
 
-def open_thread(db: Session, thread_id: uuid.UUID | None, user: User) -> CopilotThread:
+def open_thread(db: Session, thread_id: uuid.UUID | None, user_id: int) -> CopilotThread:
     """The user's thread `thread_id`, or a new thread if it cannot be continued."""
     if thread_id is not None:
         thread = db.get(CopilotThread, thread_id)
-        if thread is not None and thread.user_id == user.id:
+        if thread is not None and thread.user_id == user_id:
             return thread
         logger.info("copilot_thread_not_continued", thread_id=str(thread_id), found=thread is not None)
-    thread = CopilotThread(user_id=user.id)
+    thread = CopilotThread(user_id=user_id)
     db.add(thread)
     db.flush()
     return thread

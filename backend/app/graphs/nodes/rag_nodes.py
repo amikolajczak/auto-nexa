@@ -9,7 +9,7 @@ from app.graphs.i18n_msgs import msg
 from app.graphs.nodes.language import answer_language
 from app.graphs.nodes.route import model_from
 from app.graphs.state import CopilotState
-from app.llm.contracts import Intent
+from app.llm.contracts import Intent, TextSink
 from app.rag.embeddings import relevance_threshold
 from app.rag.retrieve import build_context, chunks_to_sources, retrieve_chunks
 
@@ -32,12 +32,15 @@ def retrieve_node(state: CopilotState, db: Session) -> dict[str, Any]:
     return {"sources": sources, "rag_context": context, "answer_language": language}
 
 
-def generate_node(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
+async def generate_node(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     lang = answer_language(state)
     context = state.get("rag_context") or ""
     if not context.strip():
         return {"intent": Intent.KNOWLEDGE, "assistant_message": msg(lang, "rag_empty")}
-    answer = model_from(config).answer(state["message"], context, lang)
+    # A streaming caller puts a text sink in the run config; validate_citations still runs on
+    # the complete answer, and the final event carries the validated text (ADR 0011).
+    on_text: TextSink | None = config["configurable"].get("on_text")
+    answer = await model_from(config).answer(state["message"], context, lang, on_text=on_text)
     return {"intent": Intent.KNOWLEDGE, "assistant_message": answer or msg(lang, "rag_empty")}
 
 

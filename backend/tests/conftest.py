@@ -24,6 +24,8 @@ os.environ["EMBEDDING_PROVIDER"] = "hash"
 # Never call the real model from tests, whatever the developer's environment holds.
 os.environ["ANTHROPIC_API_KEY"] = ""
 
+from contextlib import nullcontext  # noqa: E402
+
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import Engine  # noqa: E402
@@ -70,10 +72,14 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
 @pytest.fixture
 def client(db_session: Session) -> Iterator[TestClient]:
     """API client using the per-test session. Lifespan hooks are intentionally not run."""
+    from app.api.copilot import get_session_factory
     from app.db.session import get_db
     from app.main import app
 
     app.dependency_overrides[get_db] = lambda: db_session
+    # Copilot turns open their own session (it must outlive the request for streaming);
+    # in tests they share the per-test one and must not close it.
+    app.dependency_overrides[get_session_factory] = lambda: lambda: nullcontext(db_session)
     try:
         yield TestClient(app)
     finally:
