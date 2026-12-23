@@ -4,8 +4,9 @@
 
 A used-car marketplace with a conversational copilot. Sellers describe a car in plain
 language and get a structured listing draft; buyers describe what they want and get search
-filters applied; anyone can ask questions answered from the site's FAQ, guide and terms,
-with numbered citations, in Polish or English.
+filters applied; signed-in users can ask questions answered from the site's FAQ, guide and
+terms, with numbered citations, in Polish or English. The copilot only prepares drafts and
+filters: a listing is published by the seller, after they review the form.
 
 **Stack:** FastAPI · SQLAlchemy 2 · PostgreSQL 16 + pgvector · Redis · LangGraph · React
 (Vite, TypeScript) · Docker Compose. With an API key, Claude Haiku 5.5 classifies messages,
