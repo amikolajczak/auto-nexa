@@ -173,5 +173,208 @@
   {"id": "other_hello_pl", "message": "Cześć!", "intent": "other"},
   {"id": "other_weather_en", "message": "What's the weather in Warsaw today?", "intent": "other"},
   {"id": "other_poem_pl", "message": "Napisz mi wiersz o kotach", "intent": "other"},
-  {"id": "other_thanks_en", "message": "thanks, that's all", "intent": "other"}
+  {"id": "other_thanks_en", "message": "thanks, that's all", "intent": "other"},
+  {
+    "id": "sell_correction_price_pl",
+    "tags": ["correction"],
+    "history": [
+      {"role": "user", "content": "Sprzedam VW Golfa 2016, 150 tys km, cena 45 tys"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Rodzaj paliwa."}
+    ],
+    "draft": {"make": "Volkswagen", "model": "Golf", "year": 2016, "mileage": 150000, "price": 45000},
+    "message": "Benzyna. I jednak cena 42 tys, pomyliłem się wcześniej",
+    "intent": "sell_listing",
+    "expected": {"fuel": "petrol", "price": 42000},
+    "allowed_extra": ["make", "model", "year", "mileage"]
+  },
+  {
+    "id": "sell_correction_year_en",
+    "tags": ["correction"],
+    "history": [
+      {"role": "user", "content": "Selling my Ford Focus 2017, 98000 km"},
+      {"role": "assistant", "content": "Almost done. Please also provide: fuel."}
+    ],
+    "draft": {"make": "Ford", "model": "Focus", "year": 2017, "mileage": 98000},
+    "message": "diesel - and sorry, it's actually a 2018, not 2017",
+    "intent": "sell_listing",
+    "expected": {"fuel": "diesel", "year": 2018},
+    "allowed_extra": ["make", "model", "mileage"]
+  },
+  {
+    "id": "sell_correction_mileage_pl",
+    "tags": ["correction"],
+    "history": [
+      {"role": "user", "content": "Skoda Fabia 2015, 120 tys km, na sprzedaż"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Cena."}
+    ],
+    "draft": {"make": "Skoda", "model": "Fabia", "year": 2015, "mileage": 120000},
+    "message": "22 tys. Aha, przebieg to nie 120 tylko 210 tys km, literówka",
+    "intent": "sell_listing",
+    "expected": {"price": 22000, "mileage": 210000},
+    "allowed_extra": ["make", "model", "year"]
+  },
+  {
+    "id": "buy_correction_fuel_pl",
+    "tags": ["correction"],
+    "history": [
+      {"role": "user", "content": "Szukam diesla do 50 tys"},
+      {"role": "assistant", "content": "Filtry zastosowane."}
+    ],
+    "message": "jednak nie diesel, tylko benzyna",
+    "intent": "buy_search",
+    "expected": {"fuel": "petrol"},
+    "allowed_extra": ["price_max"]
+  },
+  {
+    "id": "buy_correction_in_message_en",
+    "tags": ["correction"],
+    "message": "Looking for an SUV from 2015 up to 90k, no wait, make it from 2018",
+    "intent": "buy_search",
+    "expected": {"body_type": "suv", "year_min": 2018, "price_max": 90000}
+  },
+  {
+    "id": "sell_purchase_price_distractor_pl",
+    "tags": ["distractor"],
+    "message": "Sprzedam Fabię z 2015, kupiłem ją za 30 tys, a chcę za nią 22 tys",
+    "intent": "sell_listing",
+    "expected": {"make": "Skoda", "model": "Fabia", "year": 2015, "price": 22000}
+  },
+  {
+    "id": "sell_price_unknown_pl",
+    "tags": ["distractor"],
+    "message": "Chcę sprzedać Opla Corsę z 2013, ceny jeszcze nie wiem",
+    "intent": "sell_listing",
+    "expected": {"make": "Opel", "model": "Corsa", "year": 2013, "price": null}
+  },
+  {
+    "id": "long_sell_then_question_pl",
+    "tags": ["long", "switch"],
+    "history": [
+      {"role": "user", "content": "Sprzedam VW Golfa 2016, 150 tys km"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Rodzaj paliwa."},
+      {"role": "user", "content": "benzyna"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Skrzynia biegów."},
+      {"role": "user", "content": "manual"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Cena."},
+      {"role": "user", "content": "38 tys"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Miasto."},
+      {"role": "user", "content": "Kraków"},
+      {"role": "assistant", "content": "Draft oferty gotowy — sprawdź formularz i kliknij „Dodaj ofertę”."}
+    ],
+    "draft": {"make": "Volkswagen", "model": "Golf", "year": 2016, "mileage": 150000, "fuel": "petrol", "transmission": "manual", "price": 38000, "city": "Kraków"},
+    "message": "A ile mam czasu na edycję ogłoszenia po publikacji?",
+    "intent": "knowledge_rag"
+  },
+  {
+    "id": "long_resume_after_question_pl",
+    "tags": ["long", "switch"],
+    "history": [
+      {"role": "user", "content": "Sprzedam VW Golfa 2016, 150 tys km"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Rodzaj paliwa."},
+      {"role": "user", "content": "benzyna"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Skrzynia biegów."},
+      {"role": "user", "content": "manual"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Cena."},
+      {"role": "user", "content": "Zanim podam cenę: czy mogę potem edytować ogłoszenie?"},
+      {"role": "assistant", "content": "Tak, ogłoszenie można edytować przez 30 dni od publikacji [1]."}
+    ],
+    "draft": {"make": "Volkswagen", "model": "Golf", "year": 2016, "mileage": 150000, "fuel": "petrol", "transmission": "manual"},
+    "message": "ok, to cena 31 tys",
+    "intent": "sell_listing",
+    "expected": {"price": 31000},
+    "allowed_extra": ["make", "model", "year", "mileage", "fuel", "transmission"]
+  },
+  {
+    "id": "long_switch_sell_to_buy_pl",
+    "tags": ["long", "switch"],
+    "history": [
+      {"role": "user", "content": "Sprzedam VW Golfa 2016, 150 tys km"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Rodzaj paliwa."},
+      {"role": "user", "content": "benzyna"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Skrzynia biegów."},
+      {"role": "user", "content": "manual"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Cena."}
+    ],
+    "draft": {"make": "Volkswagen", "model": "Golf", "year": 2016, "mileage": 150000, "fuel": "petrol", "transmission": "manual"},
+    "message": "Właściwie to się rozmyśliłem, wolę kupić SUV-a do 80 tys",
+    "intent": "buy_search",
+    "expected": {"body_type": "suv", "price_max": 80000}
+  },
+  {
+    "id": "long_thanks_after_ready_pl",
+    "tags": ["long"],
+    "history": [
+      {"role": "user", "content": "Sprzedam VW Golfa 2016, 150 tys km"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Rodzaj paliwa."},
+      {"role": "user", "content": "benzyna"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Skrzynia biegów."},
+      {"role": "user", "content": "manual"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Cena."},
+      {"role": "user", "content": "38 tys"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Miasto."},
+      {"role": "user", "content": "Kraków"},
+      {"role": "assistant", "content": "Draft oferty gotowy — sprawdź formularz i kliknij „Dodaj ofertę”."}
+    ],
+    "draft": {"make": "Volkswagen", "model": "Golf", "year": 2016, "mileage": 150000, "fuel": "petrol", "transmission": "manual", "price": 38000, "city": "Kraków"},
+    "message": "Dzięki, to wszystko",
+    "intent": "other"
+  },
+  {
+    "id": "long_buy_refine_en",
+    "tags": ["long"],
+    "history": [
+      {"role": "user", "content": "Looking for a Toyota RAV4"},
+      {"role": "assistant", "content": "Filters applied."},
+      {"role": "user", "content": "hybrid only"},
+      {"role": "assistant", "content": "Filters applied."},
+      {"role": "user", "content": "from 2019"},
+      {"role": "assistant", "content": "Filters applied."}
+    ],
+    "message": "and at most 120k km on the clock",
+    "intent": "buy_search",
+    "expected": {"mileage_max": 120000},
+    "allowed_extra": ["make", "model", "fuel", "year_min"]
+  },
+  {
+    "id": "long_model_after_window_pl",
+    "tags": ["long"],
+    "history": [
+      {"role": "user", "content": "Chcę sprzedać Skodę"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Model."},
+      {"role": "user", "content": "jeszcze nie wiem dokładnie który, sprawdzę w dowodzie"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Model."},
+      {"role": "user", "content": "rok 2018"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Model."},
+      {"role": "user", "content": "przebieg 140 tys km"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Model."},
+      {"role": "user", "content": "diesel"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Model."}
+    ],
+    "draft": {"make": "Skoda", "year": 2018, "mileage": 140000, "fuel": "diesel"},
+    "message": "Sprawdziłem, to Octavia",
+    "intent": "sell_listing",
+    "expected": {"model": "Octavia"},
+    "allowed_extra": ["make", "year", "mileage", "fuel"]
+  },
+  {
+    "id": "long_correction_after_ready_pl",
+    "tags": ["long", "correction"],
+    "history": [
+      {"role": "user", "content": "Sprzedam VW Golfa 2016, 150 tys km"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Rodzaj paliwa."},
+      {"role": "user", "content": "benzyna"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Skrzynia biegów."},
+      {"role": "user", "content": "manual"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Cena."},
+      {"role": "user", "content": "38 tys"},
+      {"role": "assistant", "content": "Prawie gotowe. Podaj jeszcze: Miasto."},
+      {"role": "user", "content": "Kraków"},
+      {"role": "assistant", "content": "Draft oferty gotowy — sprawdź formularz i kliknij „Dodaj ofertę”."}
+    ],
+    "draft": {"make": "Volkswagen", "model": "Golf", "year": 2016, "mileage": 150000, "fuel": "petrol", "transmission": "manual", "price": 38000, "city": "Kraków"},
+    "message": "Jeszcze jedno: miasto to jednak Wieliczka, nie Kraków",
+    "intent": "sell_listing",
+    "expected": {"city": "Wieliczka"},
+    "allowed_extra": ["make", "model", "year", "mileage", "fuel", "transmission", "price", "voivodeship"]
+  }
 ]

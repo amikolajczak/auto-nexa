@@ -10,6 +10,8 @@ and catalog hints as the graph. Each case in copilot_cases.json gives the expect
 for sell/buy cases, the facts that must be extracted; any other non-null fact counts as
 invented unless listed in `allowed_extra` (implied facts such as fuel from "TDI"). A case
 passes when the intent is right, every expected fact matches and nothing is invented.
+Optional `tags` (correction, long, switch, distractor) group cases in the report's `slices`,
+next to multi_turn for every case with history.
 Retrieval quality is measured separately by `python -m eval.retrieval`.
 """
 
@@ -103,6 +105,7 @@ class _MeteredClient:
 class CaseResult:
     id: str
     intent_ok: bool
+    slices: list[str] = field(default_factory=list)
     extraction: bool = False
     expected_facts: int = 0
     matched_facts: int = 0
@@ -114,10 +117,32 @@ class CaseResult:
         return self.intent_ok and not self.wrong and not self.invented
 
 
+# Tags a case may carry; a typo would otherwise open a new slice of its own.
+KNOWN_TAGS = {"correction", "long", "switch", "distractor"}
+
+
+def case_slices(case: dict[str, Any]) -> list[str]:
+    """Groups a case is reported under: its `tags`, plus multi_turn when it has history."""
+    return sorted({*case.get("tags", []), *(["multi_turn"] if case.get("history") else [])})
+
+
+def slice_report(results: list[CaseResult]) -> dict[str, dict[str, int]]:
+    names = sorted({name for r in results for name in r.slices})
+    return {
+        name: {
+            "cases": sum(name in r.slices for r in results),
+            "passed": sum(name in r.slices and r.passed for r in results),
+        }
+        for name in names
+    }
+
+
 async def run_case(model: CopilotModel, case: dict[str, Any]) -> CaseResult:
     history = [ChatTurn(turn["role"], turn["content"]) for turn in case.get("history", [])]
     expected_intent = Intent(case["intent"])
-    result = CaseResult(case["id"], await model.classify(case["message"], history, "pl") == expected_intent)
+    result = CaseResult(
+        case["id"], await model.classify(case["message"], history, "pl") == expected_intent, case_slices(case)
+    )
     if expected_intent not in (Intent.SELL, Intent.BUY):
         return result
 
@@ -183,6 +208,7 @@ def main() -> int:
         "intent_accuracy": round(sum(r.intent_ok for r in results) / len(results), 3),
         "fact_recall": round(sum(r.matched_facts for r in extraction) / expected_facts, 3) if expected_facts else None,
         "cases_with_invented_facts": sum(bool(r.invented) for r in extraction),
+        "slices": slice_report(results),
         "usage": vars(usage) if args.live else None,
         "cost_usd": round(cost, 4) if args.live and (cost := usage.cost_usd(model_name)) is not None else None,
         "failures": [
