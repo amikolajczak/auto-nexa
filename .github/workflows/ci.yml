@@ -73,6 +73,78 @@ jobs:
       - name: Pytest
         run: pytest
 
+  eval:
+    # Quality gate: the production embedding model and the offline copilot must not fall
+    # below eval/thresholds.json. Deterministic and free; the live LLM eval is a separate,
+    # manually triggered workflow (eval-live.yml).
+    name: Eval (retrieval, copilot offline)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: autonexa
+          POSTGRES_PASSWORD: autonexa
+          POSTGRES_DB: autonexa_eval
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U autonexa -d autonexa_eval"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://autonexa:autonexa@localhost:5432/autonexa_eval
+      EMBEDDING_PROVIDER: local
+      EMBEDDING_LOCAL_MODEL: intfloat/multilingual-e5-large
+      EMBEDDING_CACHE_DIR: /home/runner/.cache/autonexa-embeddings
+      ANTHROPIC_API_KEY: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # ~2.2 GB; downloaded once, then restored from the cache.
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/autonexa-embeddings
+          key: embeddings-intfloat-multilingual-e5-large-fastembed-0.9.1
+
+      - name: Migrate
+        run: alembic upgrade head
+
+      - name: Retrieval eval
+        run: python -m eval.retrieval --check --save ci
+
+      - name: Copilot eval (offline)
+        run: python -m eval.copilot --check --save ci-offline
+
+      - name: Summary
+        if: always()
+        run: python -m eval.summary eval/results/retrieval-ci.json eval/results/copilot-ci-offline.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: backend/eval/results/*-ci*.json
+          if-no-files-found: ignore
+
   frontend:
     name: Frontend (types, lint, format, build)
     runs-on: ubuntu-latest

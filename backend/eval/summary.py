@@ -1,0 +1,54 @@
+"""Markdown summary of eval reports, for the GitHub Actions job summary.
+
+python -m eval.summary eval/results/retrieval-ci.json eval/results/copilot-ci.json >> "$GITHUB_STEP_SUMMARY"
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def _retrieval(report: dict[str, Any]) -> list[str]:
+    embeddings = report.get("embeddings", {})
+    lines = [
+        f"### Retrieval / {embeddings.get('model', '?')} / {report.get('mode', '?')} / {report.get('date', '')}",
+        "",
+        "| Scenario | hit@1 | recall@k | MRR | Failures |",
+        "|---|---|---|---|---|",
+    ]
+    for name, scenario in report["scenarios"].items():
+        lines.append(
+            f"| {name} | {scenario['hit_at_1']:.3f} | {scenario['recall_at_k']:.3f} | {scenario['mrr']:.3f} "
+            f"| {', '.join(scenario['failures']) or '-'} |"
+        )
+    return lines
+
+
+def _copilot(report: dict[str, Any]) -> list[str]:
+    cost = report.get("cost_usd")
+    lines = [
+        f"### Copilot / {report['model']} / {report.get('date', '')}",
+        "",
+        "| Passed | Intent accuracy | Fact recall | Cases with invented facts | Cost |",
+        "|---|---|---|---|---|",
+        f"| {report['passed']} / {report['cases']} | {report['intent_accuracy']} | {report['fact_recall']} "
+        f"| {report['cases_with_invented_facts']} | {f'${cost}' if cost is not None else '-'} |",
+    ]
+    failed = [failure["id"] for failure in report.get("failures", [])]
+    if failed:
+        lines += ["", f"Failed cases: {', '.join(failed)}"]
+    return lines
+
+
+def main(paths: list[str]) -> int:
+    for path in paths:
+        report = json.loads(Path(path).read_text(encoding="utf-8"))
+        print("\n".join(_retrieval(report) if "scenarios" in report else _copilot(report)), end="\n\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

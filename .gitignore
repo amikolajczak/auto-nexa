@@ -40,3 +40,7 @@ redis_data/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Eval reports written by CI runs
+backend/eval/results/*-ci*.json
+backend/eval/results/copilot-live.json

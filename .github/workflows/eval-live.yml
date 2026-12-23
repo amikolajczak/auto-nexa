@@ -1,0 +1,74 @@
+name: Eval (live LLM)
+
+# Runs the copilot eval against the real model. Costs money (about $0.004 per run on Haiku),
+# so it only runs when started by hand: Actions -> "Eval (live LLM)" -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to evaluate
+        type: choice
+        default: claude-haiku-5-5
+        options:
+          - claude-haiku-5-5
+          - claude-sonnet-5-5
+          - claude-opus-5-5
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-live
+  cancel-in-progress: false
+
+jobs:
+  copilot:
+    name: Copilot eval (${{ inputs.model }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Passed through the environment, not interpolated into the script.
+      MODEL: ${{ inputs.model }}
+      EMBEDDING_PROVIDER: hash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check the API key secret
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the ANTHROPIC_API_KEY repository secret first"
+            exit 1
+          fi
+
+      - name: Copilot eval (live)
+        run: python -m eval.copilot --live --model "$MODEL" --check --save live
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f eval/results/copilot-live.json ]; then
+            python -m eval.summary eval/results/copilot-live.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copilot-eval-live-${{ inputs.model }}
+          path: backend/eval/results/copilot-live.json
+          if-no-files-found: ignore
