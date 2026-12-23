@@ -37,8 +37,18 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { messages, setMessages, draft, mergeDraft, applyBuyFilters, threadId, setThreadId, resetChat, chatEpoch } =
-    useCopilot();
+  const {
+    messages,
+    setMessages,
+    draft,
+    mergeDraft,
+    filters,
+    applyBuyFilters,
+    threadId,
+    setThreadId,
+    resetChat,
+    chatEpoch,
+  } = useCopilot();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -89,7 +99,7 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
       abortRef.current = controller;
       const res = await api.copilotTurnStream(
         token,
-        { message: userMsg, threadId, draft, lang },
+        { message: userMsg, threadId, draft, search: filters, lang },
         (text) => {
           if (epochRef.current !== epochAtStart) return;
           streamed += text;

@@ -38,6 +38,19 @@ test.describe("signed in", () => {
     await expect(page.getByPlaceholder("Year from")).toHaveValue("2020");
   });
 
+  test("a follow-up refines the search instead of replacing it", async ({ page }) => {
+    await page.goto("/");
+    const panel = await ask(page, "Looking to buy petrol, up to 100k, from 2020");
+    await expect(page.getByText("3 active listings")).toBeVisible();
+
+    await ask(page, "Looking to buy something up to 50k");
+
+    await expect(panel.getByText("Filters applied.")).toHaveCount(2);
+    await expect(page.getByPlaceholder("Price to")).toHaveValue("50000");
+    // Stated earlier and not changed: still part of the search.
+    await expect(page.getByPlaceholder("Year from")).toHaveValue("2020");
+  });
+
   test("a question is answered from the knowledge base with its source", async ({ page }) => {
     await page.goto("/");
 
