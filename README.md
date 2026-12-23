@@ -250,7 +250,10 @@ cd ../frontend && npm ci && npm run typecheck && npm run lint && npm test && npm
 ```
 
 CI runs all of the above on every pull request (the evals with `--check`), plus a build of
-both production images;
+both production images and the end-to-end tests: Playwright drives the production images,
+started with [`docker-compose.e2e.yml`](docker-compose.e2e.yml), through sign-up, search,
+the copilot (buy filters and a cited knowledge-base answer, over the streamed endpoint) and
+closing a listing ([commands](docs/COMMANDS.md#end-to-end-tests-playwright));
 `main` accepts changes only through pull requests with passing checks.
 
 ### API surface

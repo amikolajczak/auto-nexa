@@ -161,6 +161,23 @@ python -m eval.copilot --check
 On GitHub the live eval runs only by hand: Actions → "Eval (live LLM)" → Run workflow,
 choose the model. It uses the `ANTHROPIC_API_KEY` repository secret.
 
+### End-to-end tests (Playwright)
+
+They run against the production images with a fixed test config: offline copilot, no API
+key, demo data. The stack has its own project name and ports (18000 / 18080), so it can run
+next to the dev stack, and `down -v` removes only its own volumes.
+
+```powershell
+docker compose -p auto-nexa-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+cd frontend
+npx playwright install chromium   # once
+npm run e2e                       # npx playwright test --ui to watch them run
+cd ..
+docker compose -p auto-nexa-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v
+```
+
+After a change to the frontend or the API, add `--build` again so the images are rebuilt.
+
 ---
 
 ## Demo prompts (copilot)
@@ -184,6 +201,7 @@ Recording notes: [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) · video: [demo.mp4](./demo.
 | 5432 | Postgres |
 | 6379 | Redis |
 | 9000 / 9001 | MinIO (`s3` profile) |
+| 18000 / 18080 | api / web of the end-to-end test stack |
 
 ---
 
