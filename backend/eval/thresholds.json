@@ -23,7 +23,7 @@
     "final_fact_recall": 0.2
   },
   "conversations-live": {
-    "passed": 10,
+    "passed": 11,
     "turn_intent_accuracy": 0.97,
     "final_fact_recall": 0.95
   }

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog.loader import list_generations
 from app.graphs.nodes.route import REQUIRED_SELL_FIELDS
-from app.llm.contracts import ChatTurn, Intent, ListingFacts
+from app.llm.contracts import ChatTurn, FilterExtraction, Intent, ListingFacts
 from app.llm.offline import OfflineCopilotModel
 from app.schemas.copilot import ListingDraft
 from app.schemas.listing import ListingFilters
@@ -32,6 +32,11 @@ class Scripted(OfflineCopilotModel):
     ) -> ListingFacts:
         self.seen.append((message, draft, len(history)))
         return ListingFacts.model_validate(self.replies[message][1])
+
+    async def extract_filters(
+        self, message: str, history: list[ChatTurn], catalog_hint: str, lang: str
+    ) -> FilterExtraction:
+        return FilterExtraction.model_validate(self.replies[message][1])
 
 
 GOLF = {"make": "Volkswagen", "model": "Golf", "generation": "VII (2012-2020)", "year": 2016}
@@ -58,6 +63,24 @@ def test_the_draft_and_the_stored_history_carry_over_between_turns(db_session: S
     # The second turn saw the first turn's draft, as the form sends it, and the stored turn.
     assert model.seen[1][1]["make"] == "Volkswagen"
     assert model.seen[1][2] == 2
+
+
+def test_the_search_carries_over_between_turns_as_the_ui_sends_it(db_session: Session) -> None:
+    model = Scripted(
+        {
+            "diesel kombi": (Intent.BUY, {"fuel": "diesel", "body_type": "kombi"}),
+            "do 60 tys": (Intent.BUY, {"price_max": 60000}),
+        }
+    )
+
+    result = _run(
+        db_session,
+        model,
+        [("diesel kombi", "buy_search"), ("do 60 tys", "buy_search")],
+        {"filters": {"facts": {"fuel": "diesel", "body_type": "kombi", "price_max": 60000}}},
+    )
+
+    assert result.passed, result
 
 
 def test_a_misrouted_turn_fails_and_leaves_no_draft(db_session: Session) -> None:

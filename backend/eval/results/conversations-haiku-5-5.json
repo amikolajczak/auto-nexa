@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23T14:13:07+00:00",
+  "date": "2026-12-23T14:54:04+00:00",
   "model": "claude-haiku-5-5",
   "retrieval": {
     "mode": "vector",
@@ -11,10 +11,10 @@
   },
   "conversations": 12,
   "turns": 38,
-  "passed": 10,
+  "passed": 12,
   "turn_intent_accuracy": 1.0,
-  "final_fact_recall": 0.968,
-  "conversations_with_invented_facts": 1,
+  "final_fact_recall": 1.0,
+  "conversations_with_invented_facts": 0,
   "slices": {
     "correction": {
       "conversations": 2,
@@ -22,7 +22,7 @@
     },
     "distractor": {
       "conversations": 2,
-      "passed": 1
+      "passed": 2
     },
     "knowledge": {
       "conversations": 3,
@@ -30,7 +30,7 @@
     },
     "long": {
       "conversations": 3,
-      "passed": 2
+      "passed": 3
     },
     "switch": {
       "conversations": 3,
@@ -39,35 +39,11 @@
   },
   "usage": {
     "calls": 75,
-    "input": 30478,
-    "output": 5283,
+    "input": 30477,
+    "output": 5381,
     "cache_write": 16964,
     "cache_read": 51817
   },
-  "cost_usd": 0.0083,
-  "failures": [
-    {
-      "id": "buy_refined_over_turns_en",
-      "wrong": {
-        "price_max": {
-          "expected": "60000",
-          "got": null
-        },
-        "fuel": {
-          "expected": "diesel",
-          "got": null
-        },
-        "body_type": {
-          "expected": "kombi",
-          "got": null
-        }
-      }
-    },
-    {
-      "id": "sell_with_distractor_en",
-      "invented": {
-        "price": "52000"
-      }
-    }
-  ]
+  "cost_usd": 0.0084,
+  "failures": []
 }

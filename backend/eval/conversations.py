@@ -7,8 +7,8 @@
 `eval.copilot` scores single model calls given a written history. This eval runs each
 conversation in conversation_cases.json turn by turn through `app.services.copilot_turns.run_turn`,
 the function the API calls. The history comes from the stored thread, the graph merges the
-draft, and the draft goes back the way the UI sends it: the form holds the last listing_draft
-and sends it with the next message. The knowledge base is indexed and the turns are stored
+draft, and the draft and the search go back the way the UI sends them: it holds the last
+listing_draft and filters and sends both with the next message. The knowledge base is indexed and the turns are stored
 inside one transaction, rolled back at the end.
 
 A conversation passes when:
@@ -118,6 +118,7 @@ async def run_conversation(db: Session, model: CopilotModel, user_id: int, case:
             thread_id=thread_id,
             message=turn["user"],
             draft=draft,
+            search=filters,
             lang=case["lang"],
             model=model,
         )
@@ -128,7 +129,7 @@ async def run_conversation(db: Session, model: CopilotModel, user_id: int, case:
             result.wrong_intents.append({"turn": number, "expected": turn["intent"], "got": intent.value})
         if intent is Intent.KNOWLEDGE and not state.get("sources"):
             result.uncited_turns.append(number)
-        # The UI keeps the last draft in the form and sends it back; filters replace the search.
+        # The UI keeps the last draft and the last filters and sends both with the next message.
         if state.get("listing_draft") is not None:
             draft = state["listing_draft"]
             missing = state.get("missing_fields", [])
