@@ -1,5 +1,6 @@
 import json
 import re
+from functools import cache
 from typing import Any
 
 from anthropic import Anthropic
@@ -10,11 +11,17 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 
+@cache
 def get_anthropic() -> Anthropic | None:
+    """One client per process (connection pooling); None when no key is configured."""
     settings = get_settings()
     if not settings.anthropic_api_key:
         return None
-    return Anthropic(api_key=settings.anthropic_api_key)
+    return Anthropic(
+        api_key=settings.anthropic_api_key,
+        timeout=settings.anthropic_timeout_seconds,
+        max_retries=settings.anthropic_max_retries,
+    )
 
 
 def _strip_code_fence(text: str) -> str:
@@ -106,7 +113,7 @@ def claude_text(
 
     try:
         message = client.messages.create(
-            model=settings.anthropic_model,
+            model=settings.copilot_model,
             max_tokens=max_tokens,
             system=system,
             messages=[{"role": "user", "content": user}],
@@ -142,7 +149,7 @@ def claude_json(
 
     try:
         message = client.messages.create(
-            model=settings.anthropic_model,
+            model=settings.copilot_model,
             max_tokens=1024,
             system=system,
             messages=[{"role": "user", "content": prompt}],

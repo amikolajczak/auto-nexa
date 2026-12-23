@@ -46,7 +46,11 @@ class Settings(BaseSettings):
     s3_presign_expire_seconds: int = 3600
 
     anthropic_api_key: str = ""
-    anthropic_model: str = "claude-sonnet-4-6"
+    # One model for routing, extraction and answers; chosen by measurement (eval/copilot.py).
+    copilot_model: str = "claude-haiku-5-5"
+    # Seconds per request attempt; the SDK retries timeouts and 429/5xx up to anthropic_max_retries.
+    anthropic_timeout_seconds: float = 30.0
+    anthropic_max_retries: int = 2
 
     # hash (tests, no meaning) | local (fastembed, offline) | api (OpenAI-compatible endpoint)
     # vector | hybrid | fulltext. Vector-only won on the eval set; hybrid made results worse (ADR 0007).
