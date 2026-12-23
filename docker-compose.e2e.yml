@@ -1,0 +1,54 @@
+# End-to-end test stack: the production images and compose file, with a fixed test config.
+# Run it under its own project name so it never touches the development stack or its data:
+#
+#   docker compose -p auto-nexa-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+#   (cd frontend && npm run e2e)
+#   docker compose -p auto-nexa-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v
+#
+# Nothing is read from .env: the copilot runs on the offline model (no API key, no cost),
+# embeddings are hashed (no model download) and retrieval uses full-text search, which needs
+# no embedding model to be meaningful. Ports 18000/18080 leave the dev stack's ports free.
+
+x-e2e-env: &e2e-env
+  APP_ENV: development
+  LOG_FORMAT: json
+  DEMO_MODE: "true"
+  SECRET_KEY: e2e-only-secret-not-used-anywhere-else-0123456789
+  DATABASE_URL: postgresql+psycopg://autocopilot:autocopilot@db:5432/autocopilot
+  REDIS_URL: redis://redis:6379/0
+  STORAGE_BACKEND: local
+  API_PUBLIC_URL: http://localhost:18000
+  WEB_PUBLIC_URL: http://localhost:18080
+  CORS_ORIGINS: http://localhost:18080
+  ANTHROPIC_API_KEY: ""
+  EMBEDDING_PROVIDER: hash
+  RETRIEVAL_MODE: fulltext
+  COPILOT_RATE_LIMIT_PER_MINUTE: "1000"
+  SMTP_HOST: ""
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: autocopilot
+
+  release:
+    env_file: !reset []
+    environment: *e2e-env
+    # Demo data: the seed user, ten listings and the knowledge index.
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed"]
+    volumes:
+      - upload_data:/data/uploads
+      - model_cache:/data/models
+
+  api:
+    env_file: !reset []
+    environment: *e2e-env
+    ports: !override
+      - "18000:8000"
+
+  web:
+    build:
+      args:
+        VITE_API_URL: http://localhost:18000
+    ports: !override
+      - "18080:8080"
