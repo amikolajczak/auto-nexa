@@ -8,7 +8,7 @@ Account email address, listing content, photo metadata (the object key in storag
 
 ## Storage
 
-Listing data is stored in PostgreSQL. Photo files are stored in MinIO (an S3-compatible API). Passwords are hashed (bcrypt).
+Listing data is stored in PostgreSQL. Photo files are kept outside the database, on the server's disk or in S3-compatible object storage, depending on the deployment. Passwords are hashed (bcrypt).
 
 ## Retention
 

@@ -1,10 +1,10 @@
-# Auto Copilot terms of service
+# Auto Nexa terms of service
 
 > This English version is provided for convenience. In case of any discrepancy, the Polish version prevails.
 
 ## General provisions
 
-The Auto Copilot service lets users publish and browse listings for the sale of passenger cars. Using the service means accepting these terms.
+The Auto Nexa service lets users publish and browse listings for the sale of passenger cars. Using the service means accepting these terms.
 
 ## User accounts
 

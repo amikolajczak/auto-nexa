@@ -61,7 +61,7 @@ def test_only_changed_document_is_re_embedded(db_session: Session, knowledge: Pa
     result = reindex_knowledge(db_session, knowledge_dir=str(knowledge))
 
     assert result["embedded"] == 1
-    assert embedded_texts and all(text.startswith("Auto Copilot terms of service") for text in embedded_texts)
+    assert embedded_texts and all(text.startswith("Auto Nexa terms of service") for text in embedded_texts)
     headings = db_session.scalars(
         select(DocumentChunk.heading).join(Document).where(Document.path == "en/terms.md")
     ).all()

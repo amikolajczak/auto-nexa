@@ -6,7 +6,7 @@ You can fill in the form manually or describe the car to the copilot (“Selling
 
 ## How many photos can I add?
 
-Up to 5 photos in JPEG, PNG or WebP format, up to 1 MB each. Photos are kept in object storage (MinIO/S3), not in the database.
+Up to 5 photos in JPEG, PNG or WebP format, up to 1 MB each. Photos are kept outside the database, on disk or in S3-compatible object storage.
 
 ## How long do I have to edit a listing?
 

@@ -19,7 +19,7 @@ def test_reindex_tags_documents_with_language_and_title(db_session: Session) -> 
 
     assert counts["pl"] == counts["en"] > 0
     assert terms_en.language == "en"
-    assert terms_en.title == "Auto Copilot terms of service"
+    assert terms_en.title == "Auto Nexa terms of service"
 
 
 def test_retrieval_only_returns_chunks_in_requested_language(db_session: Session) -> None:
