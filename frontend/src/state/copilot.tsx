@@ -54,7 +54,10 @@ type CopilotCtx = {
   filters: SearchFilters;
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   applyBuyFilters: (partial: SearchFilters) => void;
-  /** Reset chat UI + wipe persisted history so the next turn has no prior context. */
+  /** Server-side conversation to continue; null starts a new one (see ADR 0010). */
+  threadId: string | null;
+  setThreadId: (id: string | null) => void;
+  /** Reset chat UI and drop the thread id so the next turn starts a new conversation. */
   resetChat: () => void;
   /** Bumps on each reset — ignore in-flight responses from an older session. */
   chatEpoch: number;
@@ -86,6 +89,7 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<ListingDraft>(() => loadJson("ac_copilot_draft", emptyDraft));
   const [filters, setFilters] = useState<SearchFilters>(() => loadJson("ac_copilot_filters", {}));
   const [chatEpoch, setChatEpoch] = useState(0);
+  const [threadId, setThreadIdState] = useState<string | null>(() => loadJson("ac_copilot_thread", null));
 
   const persist = useCallback((key: string, value: unknown) => {
     try {
@@ -99,12 +103,21 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
     return { role: "assistant", content: t("copilot.welcome") };
   }, [t]);
 
+  const setThreadId = useCallback(
+    (id: string | null) => {
+      setThreadIdState(id);
+      persist("ac_copilot_thread", id);
+    },
+    [persist],
+  );
+
   const resetChat = useCallback(() => {
     const next = [welcomeMessage()];
     setMessages(next);
     persist("ac_copilot_messages", next);
+    setThreadId(null);
     setChatEpoch((n) => n + 1);
-  }, [persist, welcomeMessage]);
+  }, [persist, welcomeMessage, setThreadId]);
 
   // Keep welcome bubble in sync with UI language
   useEffect(() => {
@@ -203,10 +216,14 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
       filters,
       setFilters: wrappedSetFilters,
       applyBuyFilters,
+      threadId,
+      setThreadId,
       resetChat,
       chatEpoch,
     }),
     [
+      threadId,
+      setThreadId,
       messages,
       wrappedSetMessages,
       draft,

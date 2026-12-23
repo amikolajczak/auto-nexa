@@ -37,7 +37,8 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { messages, setMessages, draft, mergeDraft, applyBuyFilters, resetChat, chatEpoch } = useCopilot();
+  const { messages, setMessages, draft, mergeDraft, applyBuyFilters, threadId, setThreadId, resetChat, chatEpoch } =
+    useCopilot();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -67,11 +68,6 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
     const thinkingLabel = t("copilot.thinking");
     const epochAtStart = chatEpoch;
 
-    // Real history only — welcome bubble is UI, not agent context.
-    const priorTurns = messages
-      .filter((m) => !m.pending && !(m.role === "assistant" && isWelcomeMessage(m.content)))
-      .map((m) => ({ role: m.role, content: m.content }));
-
     flushSync(() => {
       setInput("");
       setBusy(true);
@@ -83,10 +79,11 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
     });
 
     try {
-      const conversation = [...priorTurns, { role: "user" as const, content: userMsg }];
-      const res = await api.copilotTurn(token, { message: userMsg, draft, conversation, lang });
+      // The server keeps the conversation; only the thread id goes back and forth.
+      const res = await api.copilotTurn(token, { message: userMsg, threadId, draft, lang });
 
       if (epochRef.current !== epochAtStart) return;
+      setThreadId(res.thread_id);
 
       setMessages((m) => [
         ...m.filter((x) => !x.pending),

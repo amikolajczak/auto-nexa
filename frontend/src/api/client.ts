@@ -161,6 +161,8 @@ export type SourceRef = {
 };
 
 export type CopilotResponse = {
+  /** Send back with the next turn; may differ from the one sent (a new thread was started). */
+  thread_id: string;
   intent: string;
   assistant_message: string;
   listing_draft?: ListingDraft | null;
@@ -369,13 +371,15 @@ export async function copilotTurn(
   token: string | null,
   payload: {
     message: string;
+    /** Thread returned by the previous turn; null starts a new conversation. */
+    threadId: string | null;
     draft?: ListingDraft | null;
-    conversation: { role: string; content: string }[];
     lang?: "pl" | "en";
   },
 ) {
   const body = {
-    ...payload,
+    message: payload.message,
+    thread_id: payload.threadId,
     lang: payload.lang ?? "pl",
     draft: sanitizeDraft(payload.draft),
   };
