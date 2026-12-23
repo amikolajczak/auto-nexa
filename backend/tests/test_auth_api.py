@@ -47,7 +47,7 @@ def test_forgot_password_never_returns_the_reset_link(client: TestClient, db_ses
     res = client.post("/api/auth/forgot-password", json={"email": user.email})
 
     assert res.status_code == 200
-    assert set(res.json()) == {"message"}
+    assert set(res.json()) == {"message", "code"}
     assert outbox.last_token() not in res.text
 
 
@@ -105,7 +105,8 @@ def test_registration_requires_verification_outside_demo_mode(
     registered = client.post("/api/auth/register", json=body)
 
     assert registered.status_code == 201
-    assert set(registered.json()) == {"message", "email"}
+    assert set(registered.json()) == {"message", "code", "email"}
+    assert registered.json()["code"] == "registered_verify_email"
     assert _login(client, "ewa@example.com", "password123") == 403
 
     verified = client.get("/api/auth/verify-email", params={"token": outbox.last_token()})

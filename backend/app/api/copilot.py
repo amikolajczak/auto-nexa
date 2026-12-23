@@ -18,11 +18,12 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.api.errors import ApiError, ErrorCode
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.db.session import SessionLocal
@@ -49,12 +50,16 @@ def get_session_factory() -> SessionFactory:
 @dataclass(frozen=True)
 class _Failure:
     status: int
+    code: ErrorCode
     detail: str
     retry_after: int | None = None
 
-    def as_http(self) -> HTTPException:
+    def as_http(self) -> ApiError:
         headers = {"Retry-After": str(self.retry_after)} if self.retry_after else None
-        return HTTPException(status_code=self.status, detail=self.detail, headers=headers)
+        return ApiError(self.status, self.code, self.detail, headers=headers)
+
+    def as_event(self) -> dict[str, object]:
+        return {"status": self.status, "code": self.code, "detail": self.detail, "retry_after": self.retry_after}
 
 
 def _failure(exc: LLMError, user_id: int) -> _Failure:
@@ -62,11 +67,16 @@ def _failure(exc: LLMError, user_id: int) -> _Failure:
         logger.warning("copilot_model_unavailable", reason=str(exc), user=user_id)
         return _Failure(
             status.HTTP_503_SERVICE_UNAVAILABLE,
+            ErrorCode.COPILOT_UNAVAILABLE,
             "The copilot is temporarily unavailable. Please try again shortly.",
             exc.retry_after_seconds,
         )
     logger.error("copilot_model_output_invalid", reason=str(exc), user=user_id)
-    return _Failure(status.HTTP_502_BAD_GATEWAY, "The copilot returned an unusable answer. Please rephrase.")
+    return _Failure(
+        status.HTTP_502_BAD_GATEWAY,
+        ErrorCode.COPILOT_BAD_OUTPUT,
+        "The copilot returned an unusable answer. Please rephrase.",
+    )
 
 
 def _enforce_rate_limit(user_id: int) -> None:
@@ -79,7 +89,7 @@ def _enforce_rate_limit(user_id: int) -> None:
         logger.warning("rate_limit_unavailable", key=key, exc_info=True)
         allowed = True
     if not allowed:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")
+        raise ApiError(status.HTTP_429_TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED, "Rate limit exceeded")
 
 
 async def _execute(
@@ -157,13 +167,14 @@ async def _stream_turn(sessions: SessionFactory, user_id: int, body: CopilotTurn
         response = await task
     except (LLMUnavailable, LLMOutputError) as exc:
         failure = _failure(exc, user_id)
-        yield _sse("error", {"status": failure.status, "detail": failure.detail, "retry_after": failure.retry_after})
+        yield _sse("error", failure.as_event())
         return
     except Exception:
         # The 200 status is already sent, so a bug must still end the stream with an event the
         # client understands rather than a dropped connection.
         logger.exception("copilot_stream_failed", user=user_id)
-        yield _sse("error", {"status": 500, "detail": "The copilot failed unexpectedly.", "retry_after": None})
+        unexpected = _Failure(500, ErrorCode.COPILOT_FAILED, "The copilot failed unexpectedly.")
+        yield _sse("error", unexpected.as_event())
         return
     finally:
         # The client went away mid-turn: stop the model call; nothing is stored.

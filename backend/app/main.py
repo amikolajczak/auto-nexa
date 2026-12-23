@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import admin, auth, catalog, copilot, health, listings, media
+from app.api.errors import ApiError, api_error_handler
 from app.core.config import get_settings
 from app.core.logging import get_logger, new_request_id, setup_logging
 from app.db.session import engine
@@ -63,6 +64,8 @@ async def request_id_middleware(request: Request, call_next) -> Response:
     finally:
         structlog.contextvars.unbind_contextvars("request_id")
 
+
+app.add_exception_handler(ApiError, api_error_handler)
 
 app.include_router(health.router)
 app.include_router(auth.router, prefix="/api")

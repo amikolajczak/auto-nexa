@@ -1,14 +1,31 @@
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.core.security import BCRYPT_MAX_PASSWORD_BYTES
+from app.schemas.rules import ValidationCode, rule, violations
 
 
 def _fits_bcrypt(value: str) -> str:
     if len(value.encode("utf-8")) > BCRYPT_MAX_PASSWORD_BYTES:
-        raise ValueError(f"Hasło może mieć najwyżej {BCRYPT_MAX_PASSWORD_BYTES} bajty")
+        raise rule(
+            ValidationCode.PASSWORD_TOO_LONG,
+            "Password can be at most {max_bytes} bytes",
+            max_bytes=BCRYPT_MAX_PASSWORD_BYTES,
+        )
     return value
+
+
+class MessageCode(StrEnum):
+    """Codes of successful responses that carry a message for the user."""
+
+    REGISTERED = "registered"
+    REGISTERED_VERIFY_EMAIL = "registered_verify_email"
+    EMAIL_VERIFIED = "email_verified"
+    VERIFICATION_SENT = "verification_sent"
+    RESET_LINK_SENT = "reset_link_sent"
+    PASSWORD_CHANGED = "password_changed"
 
 
 # Length in characters is checked by Field; bcrypt's limit is in UTF-8 bytes.
@@ -29,13 +46,17 @@ class RegisterRequest(BaseModel):
         cleaned = v.strip()
         digits = sum(c.isdigit() for c in cleaned)
         if digits < 7:
-            raise ValueError("Numer telefonu jest nieprawidłowy")
+            raise rule(ValidationCode.PHONE_INVALID, "Phone number is not valid")
         return cleaned
 
     @model_validator(mode="after")
     def passwords_match(self) -> "RegisterRequest":
         if self.password != self.password_confirm:
-            raise ValueError("Hasła nie są zgodne")
+            violations(
+                "RegisterRequest",
+                [(ValidationCode.PASSWORDS_MISMATCH, "Passwords do not match", "password_confirm")],
+                self.password_confirm,
+            )
         return self
 
 
@@ -51,11 +72,15 @@ class TokenResponse(BaseModel):
 
 class RegisterResponse(BaseModel):
     message: str
+    code: MessageCode
     email: EmailStr
 
 
 class MessageResponse(BaseModel):
+    """A message for the user: English `message`, translated by clients from `code` (ADR 0012)."""
+
     message: str
+    code: MessageCode
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -70,7 +95,11 @@ class ResetPasswordRequest(BaseModel):
     @model_validator(mode="after")
     def passwords_match(self) -> "ResetPasswordRequest":
         if self.password != self.password_confirm:
-            raise ValueError("Hasła nie są zgodne")
+            violations(
+                "ResetPasswordRequest",
+                [(ValidationCode.PASSWORDS_MISMATCH, "Passwords do not match", "password_confirm")],
+                self.password_confirm,
+            )
         return self
 
 

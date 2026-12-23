@@ -17,6 +17,7 @@ from app.domain.enums import (
     Transmission,
     VehicleCondition,
 )
+from app.schemas.rules import Issue, ValidationCode, violations
 
 
 class ListingImageOut(BaseModel):
@@ -106,25 +107,51 @@ class ListingCreate(BaseModel):
     @model_validator(mode="after")
     def _consistent(self) -> Self:
         """Rules that span fields. NULL means "does not apply", never "unknown but defaulted"."""
-        problems: list[str] = []
+        problems: list[Issue] = []
         if self.fuel == Fuel.ELECTRIC and self.engine_capacity_cc is not None:
-            problems.append("engine_capacity_cc must be empty for electric vehicles")
+            problems.append(
+                (
+                    ValidationCode.CAPACITY_NOT_FOR_ELECTRIC,
+                    "Electric vehicles have no engine capacity",
+                    "engine_capacity_cc",
+                )
+            )
         if self.fuel != Fuel.ELECTRIC and self.engine_capacity_cc is None:
-            problems.append("engine_capacity_cc is required unless the vehicle is electric")
-        registration = (
-            self.first_registration_date,
-            self.first_registration_country,
-            self.current_registration_country,
-        )
-        if self.vehicle_condition == VehicleCondition.USED and None in registration:
-            problems.append("used vehicles need first_registration_date and both registration countries")
+            problems.append(
+                (
+                    ValidationCode.CAPACITY_REQUIRED,
+                    "Engine capacity is required unless the vehicle is electric",
+                    "engine_capacity_cc",
+                )
+            )
+        registration = {
+            "first_registration_date": self.first_registration_date,
+            "first_registration_country": self.first_registration_country,
+            "current_registration_country": self.current_registration_country,
+        }
+        if self.vehicle_condition == VehicleCondition.USED:
+            for name, value in registration.items():
+                if value is None:
+                    problems.append((ValidationCode.REGISTRATION_REQUIRED, "Required for a used vehicle", name))
         if self.first_registration_date is not None:
             if self.first_registration_date > datetime.now(UTC).date():
-                problems.append("first_registration_date cannot be in the future")
+                problems.append(
+                    (
+                        ValidationCode.REGISTRATION_IN_FUTURE,
+                        "First registration cannot be in the future",
+                        "first_registration_date",
+                    )
+                )
             if self.first_registration_date.year < self.year:
-                problems.append("first_registration_date cannot precede the production year")
+                problems.append(
+                    (
+                        ValidationCode.REGISTRATION_BEFORE_YEAR,
+                        "First registration cannot precede the production year",
+                        "first_registration_date",
+                    )
+                )
         if problems:
-            raise ValueError("; ".join(problems))
+            violations(type(self).__name__, problems, None)
         return self
 
 

@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
+from app.api.errors import ApiError, ErrorCode
 from app.db.session import get_db
 from app.models.document import Document, DocumentChunk
 from app.rag.ingest import reindex_knowledge
@@ -17,7 +18,7 @@ def reindex(db: Session = Depends(get_db)) -> dict:
     try:
         result = reindex_knowledge(db)
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise ApiError(404, ErrorCode.KNOWLEDGE_DIR_MISSING, str(exc)) from exc
     return {"status": "ok", **result}
 
 
