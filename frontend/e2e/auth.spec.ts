@@ -1,0 +1,39 @@
+import { expect, test } from "./fixtures";
+
+test("a new user signs up and logs in", async ({ page }) => {
+  const email = `e2e-signup-${Date.now()}@autonexa.dev`;
+  const password = "e2e-password-1";
+
+  await page.goto("/register");
+  await page.getByPlaceholder("First name").fill("E2E");
+  await page.getByPlaceholder("Last name").fill("Tester");
+  await page.getByPlaceholder("Email").fill(email);
+  await page.getByPlaceholder("Phone number").fill("+48 600 100 200");
+  await page.getByPlaceholder("Password (min. 8 characters)").fill(password);
+  await page.getByPlaceholder("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.goto("/login");
+  await page.getByPlaceholder("Email").fill(email);
+  await page.getByPlaceholder("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+});
+
+test("a wrong password shows the API's message, not its JSON", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByPlaceholder("Email").fill("demo@example.com");
+  await page.getByPlaceholder("Password").fill("not-the-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  await expect(page.getByText("Invalid credentials", { exact: true })).toBeVisible();
+  await expect(page.getByText(/"detail"/)).toHaveCount(0);
+});
+
+test("an invalid verification link says so", async ({ page }) => {
+  await page.goto("/verify-email?token=not-a-real-token");
+
+  await expect(page.getByText("Invalid or expired verification link", { exact: true })).toBeVisible();
+});
