@@ -12,8 +12,10 @@
     "fact_recall": 0.52
   },
   "copilot-live": {
-    "passed": 31,
-    "intent_accuracy": 0.96,
-    "fact_recall": 0.97
+    "passed": 45,
+    "intent_accuracy": 0.97,
+    "fact_recall": 0.97,
+    "slices.multi_turn.passed": 14,
+    "slices.correction.passed": 5
   }
 }
