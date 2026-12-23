@@ -43,6 +43,8 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
   const [busy, setBusy] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const epochRef = useRef(chatEpoch);
+  // Lets “clear chat” stop a running turn; the server then cancels it and stores nothing.
+  const abortRef = useRef<AbortController | null>(null);
 
   const loginNext = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
   const canClear = messages.some((m) => m.role === "user" || (m.role === "assistant" && !isWelcomeMessage(m.content)));
@@ -56,6 +58,7 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
   }, [messages, busy, open]);
 
   function onClearChat() {
+    abortRef.current?.abort();
     setInput("");
     setBusy(false);
     resetChat();
@@ -79,8 +82,24 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
     });
 
     try {
-      // The server keeps the conversation; only the thread id goes back and forth.
-      const res = await api.copilotTurn(token, { message: userMsg, threadId, draft, lang });
+      // The server keeps the conversation; only the thread id goes back and forth. Answer
+      // text streams into the pending row; the final reply then replaces it.
+      let streamed = "";
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const res = await api.copilotTurnStream(
+        token,
+        { message: userMsg, threadId, draft, lang },
+        (text) => {
+          if (epochRef.current !== epochAtStart) return;
+          streamed += text;
+          setMessages((m) => [
+            ...m.filter((x) => !x.pending),
+            { role: "assistant", content: streamed, pending: true, streaming: true },
+          ]);
+        },
+        controller.signal,
+      );
 
       if (epochRef.current !== epochAtStart) return;
       setThreadId(res.thread_id);
@@ -193,7 +212,14 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
                 aria-live={m.pending ? "polite" : undefined}
                 aria-busy={m.pending ? true : undefined}
               >
-                {m.pending ? (
+                {m.pending && m.streaming ? (
+                  <p className="whitespace-pre-wrap">
+                    {m.content}
+                    <span aria-hidden className="ml-0.5 inline-block animate-pulse text-accent">
+                      ▍
+                    </span>
+                  </p>
+                ) : m.pending ? (
                   <p className="flex items-center gap-2">
                     <ThinkingSpinner />
                     <span>{m.content}</span>

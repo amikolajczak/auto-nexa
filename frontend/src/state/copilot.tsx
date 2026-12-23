@@ -5,8 +5,10 @@ import { useI18n, type Lang } from "../i18n";
 export type ChatMsg = {
   role: "user" | "assistant";
   content: string;
-  /** Temporary “thinking” row — not sent in conversation history. */
+  /** Temporary row while a turn runs: a “thinking” label, then the answer as it streams. */
   pending?: boolean;
+  /** The pending row already shows streamed answer text rather than the thinking label. */
+  streaming?: boolean;
   sources?: SourceRef[];
   /** Language the answer was given in, when it follows the question rather than the UI. */
   answerLanguage?: Lang;
