@@ -22,18 +22,31 @@ test("a new user signs up and logs in", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 });
 
-test("a wrong password shows the API's message, not its JSON", async ({ page }) => {
+test("a wrong password shows a readable message, not the API's JSON", async ({ page }) => {
   await page.goto("/login");
   await page.getByPlaceholder("Email").fill("demo@example.com");
   await page.getByPlaceholder("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Log in" }).click();
 
-  await expect(page.getByText("Invalid credentials", { exact: true })).toBeVisible();
+  await expect(page.getByText("Wrong email or password.", { exact: true })).toBeVisible();
   await expect(page.getByText(/"detail"/)).toHaveCount(0);
 });
 
 test("an invalid verification link says so", async ({ page }) => {
   await page.goto("/verify-email?token=not-a-real-token");
 
-  await expect(page.getByText("Invalid or expired verification link", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("This verification link is invalid or has already been used.", { exact: true }),
+  ).toBeVisible();
+});
+
+test("API errors are shown in the UI language", async ({ page }) => {
+  // Runs after the fixture's English init script, so the Polish UI wins.
+  await page.addInitScript(() => localStorage.setItem("ac_lang", "pl"));
+  await page.goto("/login");
+  await page.locator('input[type="email"]').fill("demo@example.com");
+  await page.locator('input[type="password"]').fill("not-the-password");
+  await page.getByRole("button", { name: "Zaloguj" }).click();
+
+  await expect(page.getByText("Nieprawidłowy e-mail lub hasło.", { exact: true })).toBeVisible();
 });
