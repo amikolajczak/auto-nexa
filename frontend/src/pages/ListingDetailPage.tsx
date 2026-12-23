@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import * as api from "../api/client";
 import ImageGallery from "../components/ImageGallery";
 import { useCatalogLabel, useI18n } from "../i18n";

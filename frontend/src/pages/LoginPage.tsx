@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import I18nForm from "../components/I18nForm";
 import { useI18n } from "../i18n";
 import { useAuth } from "../state/auth";

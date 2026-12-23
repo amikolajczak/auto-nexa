@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link, Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useSearchParams } from "react-router";
 import CopilotPanel from "./components/CopilotPanel";
 import { useI18n, type Lang } from "./i18n";
 import { useAuth } from "./state/auth";
