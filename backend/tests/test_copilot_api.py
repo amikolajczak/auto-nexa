@@ -5,10 +5,12 @@ from collections.abc import Callable
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.graphs.i18n_msgs import msg
 from app.llm.contracts import ChatTurn, Intent, LLMOutputError, LLMRefused, LLMUnavailable
 from app.llm.offline import OfflineCopilotModel
+from tests.factories import auth_headers, make_user
 
 InstallModel = Callable[[OfflineCopilotModel], None]
 
@@ -27,6 +29,13 @@ def use_model(monkeypatch: pytest.MonkeyPatch) -> InstallModel:
         monkeypatch.setattr("app.graphs.copilot_graph.get_copilot_model", lambda: model)
 
     return install
+
+
+@pytest.fixture
+def client(client: TestClient, db_session: Session) -> TestClient:
+    """The shared client, signed in: the copilot is for signed-in users only."""
+    client.headers.update(auth_headers(make_user(db_session)))
+    return client
 
 
 def _turn(client: TestClient, message: str = "Looking to buy petrol") -> httpx.Response:
