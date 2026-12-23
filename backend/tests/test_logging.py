@@ -73,3 +73,15 @@ def test_request_id_is_bound_for_the_whole_request(json_lines: io.StringIO) -> N
     assert res.headers["X-Request-ID"] == "abc123"
     assert seen == ["abc123"]
     assert any(r.get("request_id") == "abc123" and r["event"] == "inside_request" for r in _records(json_lines))
+
+
+def test_cli_tools_can_keep_stdout_for_their_output(capsys: pytest.CaptureFixture[str]) -> None:
+    import sys
+
+    setup_logging("json", stream=sys.stderr)
+    get_logger("eval").info("reindex_file", path="pl/terms.md")
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert json.loads(captured.err.strip().splitlines()[-1])["event"] == "reindex_file"
+    setup_logging("json")
