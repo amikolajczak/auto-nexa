@@ -1,10 +1,33 @@
 {
+  "date": "2026-12-23T11:57:16+00:00",
   "model": "offline",
-  "cases": 32,
-  "passed": 13,
-  "intent_accuracy": 0.688,
-  "fact_recall": 0.512,
+  "cases": 46,
+  "passed": 19,
+  "intent_accuracy": 0.717,
+  "fact_recall": 0.524,
   "cases_with_invented_facts": 2,
+  "slices": {
+    "correction": {
+      "cases": 6,
+      "passed": 3
+    },
+    "distractor": {
+      "cases": 2,
+      "passed": 0
+    },
+    "long": {
+      "cases": 7,
+      "passed": 3
+    },
+    "multi_turn": {
+      "cases": 15,
+      "passed": 9
+    },
+    "switch": {
+      "cases": 3,
+      "passed": 2
+    }
+  },
   "usage": null,
   "cost_usd": null,
   "failures": [
@@ -298,6 +321,100 @@
       "id": "kb_fee_en",
       "intent_ok": false,
       "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "sell_correction_mileage_pl",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "buy_correction_in_message_en",
+      "intent_ok": true,
+      "wrong": {
+        "body_type": {
+          "expected": "suv",
+          "got": null
+        },
+        "year_min": {
+          "expected": 2018,
+          "got": 2015
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_purchase_price_distractor_pl",
+      "intent_ok": true,
+      "wrong": {
+        "make": {
+          "expected": "Skoda",
+          "got": null
+        },
+        "model": {
+          "expected": "Fabia",
+          "got": null
+        },
+        "price": {
+          "expected": 22000,
+          "got": 30000
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "sell_price_unknown_pl",
+      "intent_ok": true,
+      "wrong": {
+        "make": {
+          "expected": "Opel",
+          "got": null
+        },
+        "model": {
+          "expected": "Corsa",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "long_switch_sell_to_buy_pl",
+      "intent_ok": false,
+      "wrong": {
+        "body_type": {
+          "expected": "suv",
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "long_thanks_after_ready_pl",
+      "intent_ok": false,
+      "wrong": {},
+      "invented": {}
+    },
+    {
+      "id": "long_buy_refine_en",
+      "intent_ok": true,
+      "wrong": {
+        "mileage_max": {
+          "expected": 120000,
+          "got": null
+        }
+      },
+      "invented": {}
+    },
+    {
+      "id": "long_correction_after_ready_pl",
+      "intent_ok": true,
+      "wrong": {
+        "city": {
+          "expected": "Wieliczka",
+          "got": null
+        }
+      },
       "invented": {}
     }
   ]

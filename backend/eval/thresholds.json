@@ -7,9 +7,9 @@
     "cross-language.recall_at_k": 0.9
   },
   "copilot-offline": {
-    "passed": 13,
-    "intent_accuracy": 0.68,
-    "fact_recall": 0.5
+    "passed": 19,
+    "intent_accuracy": 0.71,
+    "fact_recall": 0.52
   },
   "copilot-live": {
     "passed": 31,

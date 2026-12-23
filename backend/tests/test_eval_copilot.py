@@ -1,12 +1,13 @@
 """Scoring rules of eval/copilot.py: matched, wrong and invented facts."""
 
 import asyncio
+import json
 from typing import Any
 
 from app.domain.enums import Fuel
 from app.llm.contracts import ChatTurn, FilterExtraction, Intent
 from app.llm.offline import OfflineCopilotModel
-from eval.copilot import run_case
+from eval.copilot import CASES, KNOWN_TAGS, run_case, slice_report
 
 
 class Fixed(OfflineCopilotModel):
@@ -51,3 +52,30 @@ def test_an_explicit_null_expectation_rejects_any_value() -> None:
     )
 
     assert result.wrong == {"price_max": 1}
+
+
+def test_slices_group_cases_by_tag_and_history() -> None:
+    model = Fixed(Intent.BUY, FilterExtraction(fuel=Fuel.DIESEL))
+    history = [{"role": "user", "content": "petrol"}, {"role": "assistant", "content": "Filters applied."}]
+    cases = [
+        _case(id="single"),
+        _case(id="corrected", tags=["correction"], history=history),
+        _case(id="wrong", tags=["correction"], expected={"fuel": "petrol"}),
+    ]
+
+    results = [asyncio.run(run_case(model, case)) for case in cases]
+
+    assert slice_report(results) == {
+        "correction": {"cases": 2, "passed": 1},
+        "multi_turn": {"cases": 1, "passed": 1},
+    }
+
+
+def test_every_case_in_the_set_is_well_formed() -> None:
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
+
+    assert len({case["id"] for case in cases}) == len(cases)
+    for case in cases:
+        assert Intent(case["intent"])
+        assert set(case.get("tags", [])) <= KNOWN_TAGS, case["id"]
+        assert all(turn["role"] in ("user", "assistant") for turn in case.get("history", [])), case["id"]
