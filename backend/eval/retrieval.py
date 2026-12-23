@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.core.config import get_settings  # noqa: E402
+from app.core.logging import setup_logging  # noqa: E402
 from app.db.session import engine  # noqa: E402
 from app.models.document import DocumentChunk  # noqa: E402
 from app.rag.embeddings import describe_embeddings, embedding_dims  # noqa: E402
@@ -169,6 +170,8 @@ def main() -> None:
     parser.add_argument("--mode", choices=get_args(SearchMode), default=get_settings().retrieval_mode)
     parser.add_argument("--save", metavar="NAME", help="write eval/results/retrieval-NAME.json")
     args = parser.parse_args()
+    # stdout carries the JSON report; logs must not be mixed into it.
+    setup_logging(get_settings().log_format, stream=sys.stderr)
 
     with engine.connect() as connection:
         transaction = connection.begin()

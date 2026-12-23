@@ -14,7 +14,7 @@ key=value output in development (`LOG_FORMAT=console`). Values bound with
 import logging
 import sys
 import uuid
-from typing import Any, Literal
+from typing import Any, Literal, TextIO
 
 import structlog
 
@@ -28,7 +28,8 @@ _SHARED_PROCESSORS: list[Any] = [
 ]
 
 
-def setup_logging(log_format: LogFormat = "json", level: int = logging.INFO) -> None:
+def setup_logging(log_format: LogFormat = "json", level: int = logging.INFO, stream: TextIO | None = None) -> None:
+    """Configure logging; `stream` defaults to stdout. CLI tools whose stdout is their output pass stderr."""
     structlog.configure(
         processors=[*_SHARED_PROCESSORS, structlog.stdlib.ProcessorFormatter.wrap_for_formatter],
         logger_factory=structlog.stdlib.LoggerFactory(),
@@ -40,7 +41,7 @@ def setup_logging(log_format: LogFormat = "json", level: int = logging.INFO) -> 
         if log_format == "json"
         else [structlog.dev.ConsoleRenderer()]
     )
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(stream or sys.stdout)
     handler.setFormatter(
         structlog.stdlib.ProcessorFormatter(
             foreign_pre_chain=_SHARED_PROCESSORS,  # records from stdlib loggers
