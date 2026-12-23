@@ -1,19 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { I18nContext } from "./context";
 import en from "./en";
 import pl from "./pl";
 import type { Dict, Lang, TFunction } from "./types";
 
 const STORAGE_KEY = "ac_lang";
 const DICTS: Record<Lang, Dict> = { pl, en };
-
-type I18nContextValue = {
-  lang: Lang;
-  setLang: (lang: Lang) => void;
-  t: TFunction;
-  locale: string;
-};
-
-const I18nContext = createContext<I18nContextValue | null>(null);
 
 function loadLang(): Lang {
   try {
@@ -69,22 +61,4 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
-}
-
-export function useI18n(): I18nContextValue {
-  const ctx = useContext(I18nContext);
-  if (!ctx) throw new Error("useI18n must be used within I18nProvider");
-  return ctx;
-}
-
-/** Translate a catalog enum value; falls back to API label / raw value. */
-export function useCatalogLabel() {
-  const { t } = useI18n();
-  return useCallback(
-    (kind: string, value: string | null | undefined, fallback?: string) => {
-      if (!value) return fallback ?? "";
-      return t(`catalog.${kind}.${value}`, undefined, fallback ?? value);
-    },
-    [t],
-  );
 }
