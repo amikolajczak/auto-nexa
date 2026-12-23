@@ -58,3 +58,5 @@ Option 3.
 - Emails (verification, password reset) are still Polish only. They are sent outside a
   request the UI controls, so localizing them needs the user's language stored on the
   account. That is a separate change.
+  *Update:* [ADR 0013](0013-emails-in-the-language-of-the-request.md) localizes them without a
+  stored preference. Every email is triggered by a UI request, and that request carries the language.
