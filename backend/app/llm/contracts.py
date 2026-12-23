@@ -56,7 +56,8 @@ class IntentDecision(BaseModel):
             "sell_listing: the user wants to sell a car or is answering a question about the car being listed. "
             "buy_search: the user describes a car they want to find or buy. "
             "knowledge_rag: a question about how the marketplace works (rules, listing, photos, data, terms). "
-            "other: anything else."
+            "other: anything else, including thanks, greetings and closing remarks that state no car details, "
+            "even in the middle of a listing or search conversation."
         )
     )
 
