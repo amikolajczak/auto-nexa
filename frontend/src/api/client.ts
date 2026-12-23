@@ -1,3 +1,4 @@
+import { currentLang } from "../i18n/translate";
 import { ApiError, apiError, codedText } from "./errors";
 
 /** A message for the user; `code` picks its translation (ADR 0012), `message` is the English fallback. */
@@ -198,7 +199,8 @@ export async function register(payload: RegisterPayload) {
   const res = await fetch(`${API_URL}/api/auth/register`, {
     method: "POST",
     headers: authHeaders(),
-    body: JSON.stringify(payload),
+    // The verification email is written in the UI language (ADR 0013).
+    body: JSON.stringify({ ...payload, language: currentLang() }),
   });
   if (!res.ok) throw await apiError(res);
   return res.json() as Promise<ApiMessage & { email: string }>;
@@ -224,7 +226,7 @@ export async function resendVerification(email: string) {
   const res = await fetch(`${API_URL}/api/auth/resend-verification`, {
     method: "POST",
     headers: authHeaders(),
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, language: currentLang() }),
   });
   if (!res.ok) throw await apiError(res);
   return res.json() as Promise<ApiMessage>;
@@ -234,7 +236,7 @@ export async function forgotPassword(email: string) {
   const res = await fetch(`${API_URL}/api/auth/forgot-password`, {
     method: "POST",
     headers: authHeaders(),
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, language: currentLang() }),
   });
   if (!res.ok) throw await apiError(res);
   return res.json() as Promise<ApiMessage>;

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { DEMO_USER, expect, test } from "./fixtures";
 
 test("a new user signs up and logs in", async ({ page }) => {
   const email = `e2e-signup-${Date.now()}@autonexa.dev`;
@@ -49,4 +49,14 @@ test("API errors are shown in the UI language", async ({ page }) => {
   await page.getByRole("button", { name: "Zaloguj" }).click();
 
   await expect(page.getByText("Nieprawidłowy e-mail lub hasło.", { exact: true })).toBeVisible();
+});
+
+test("a password reset is requested in the UI language, so the email is written in it", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await page.getByPlaceholder("Email").fill(DEMO_USER.email);
+  const request = page.waitForRequest((req) => req.url().endsWith("/api/auth/forgot-password"));
+  await page.getByRole("button", { name: "Send link" }).click();
+
+  expect((await request).postDataJSON()).toEqual({ email: DEMO_USER.email, language: "en" });
+  await expect(page.getByText("If the account exists, we sent a password reset link.")).toBeVisible();
 });
