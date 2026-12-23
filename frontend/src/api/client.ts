@@ -1,3 +1,5 @@
+import { apiError } from "./errors";
+
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 export type ListingImage = {
@@ -195,7 +197,7 @@ export async function register(payload: RegisterPayload) {
     headers: authHeaders(),
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ message: string; email: string }>;
 }
 
@@ -205,13 +207,13 @@ export async function login(email: string, password: string) {
     headers: authHeaders(),
     body: JSON.stringify({ email, password }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ access_token: string }>;
 }
 
 export async function verifyEmail(token: string) {
   const res = await fetch(`${API_URL}/api/auth/verify-email?token=${encodeURIComponent(token)}`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ message: string }>;
 }
 
@@ -221,7 +223,7 @@ export async function resendVerification(email: string) {
     headers: authHeaders(),
     body: JSON.stringify({ email }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ message: string }>;
 }
 
@@ -231,7 +233,7 @@ export async function forgotPassword(email: string) {
     headers: authHeaders(),
     body: JSON.stringify({ email }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ message: string }>;
 }
 
@@ -241,7 +243,7 @@ export async function resetPassword(token: string, password: string, password_co
     headers: authHeaders(),
     body: JSON.stringify({ token, password, password_confirm }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ message: string }>;
 }
 
@@ -256,13 +258,13 @@ export async function fetchListings(filters: SearchFilters & { page?: number } =
     }
   });
   const res = await fetch(`${API_URL}/api/listings?${params.toString()}`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ items: Listing[]; total: number; page: number; page_size: number }>;
 }
 
 export async function fetchListing(id: number) {
   const res = await fetch(`${API_URL}/api/listings/${id}`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<Listing>;
 }
 
@@ -272,7 +274,7 @@ export async function createListing(token: string, body: Record<string, unknown>
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<Listing>;
 }
 
@@ -280,7 +282,7 @@ export async function fetchMyListings(token: string) {
   const res = await fetch(`${API_URL}/api/listings/mine`, {
     headers: authHeaders(token),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ items: Listing[]; total: number }>;
 }
 
@@ -290,7 +292,7 @@ export async function updateListing(token: string, id: number, body: Record<stri
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<Listing>;
 }
 
@@ -299,7 +301,7 @@ export async function deleteListing(token: string, id: number) {
     method: "DELETE",
     headers: authHeaders(token),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
 }
 
 export async function uploadListingImage(token: string, listingId: number, file: File) {
@@ -310,7 +312,7 @@ export async function uploadListingImage(token: string, listingId: number, file:
     headers: { Authorization: `Bearer ${token}` },
     body: form,
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<Listing>;
 }
 
@@ -319,7 +321,7 @@ export async function deleteListingImage(token: string, listingId: number, image
     method: "DELETE",
     headers: authHeaders(token),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<Listing>;
 }
 
@@ -327,32 +329,32 @@ export async function fetchMe(token: string) {
   const res = await fetch(`${API_URL}/api/auth/me`, {
     headers: authHeaders(token),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ id: number; email: string }>;
 }
 
 export async function fetchCatalogOptions() {
   const res = await fetch(`${API_URL}/api/catalog/options`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<CatalogOptions>;
 }
 
 export async function fetchMakes() {
   const res = await fetch(`${API_URL}/api/catalog/makes`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ items: string[] }>;
 }
 
 export async function fetchModels(make: string) {
   const res = await fetch(`${API_URL}/api/catalog/models?make=${encodeURIComponent(make)}`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ items: string[] }>;
 }
 
 export async function fetchGenerations(make: string, model: string) {
   const params = new URLSearchParams({ make, model });
   const res = await fetch(`${API_URL}/api/catalog/generations?${params}`);
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<{ items: string[] }>;
 }
 
@@ -388,11 +390,10 @@ export async function copilotTurn(
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await errorDetail(res));
+  if (!res.ok) throw await apiError(res);
   return res.json() as Promise<CopilotResponse>;
 }
 
-/** FastAPI errors carry a human-readable `detail` string; fall back to the raw body. */
 /** A failure reported inside the event stream, after the response had already started. */
 export class CopilotStreamError extends Error {
   constructor(
@@ -427,7 +428,7 @@ export async function copilotTurnStream(
     signal,
   });
   // Authentication and rate limiting fail before the stream starts, as plain JSON errors.
-  if (!res.ok || !res.body) throw new Error(await errorDetail(res));
+  if (!res.ok || !res.body) throw await apiError(res);
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -452,14 +453,4 @@ export async function copilotTurnStream(
     }
   }
   throw new Error("The copilot stream ended without a reply.");
-}
-
-async function errorDetail(res: Response): Promise<string> {
-  const text = await res.text();
-  try {
-    const detail = (JSON.parse(text) as { detail?: unknown }).detail;
-    return typeof detail === "string" ? detail : text;
-  } catch {
-    return text;
-  }
 }
