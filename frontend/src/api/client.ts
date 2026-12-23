@@ -363,15 +363,19 @@ export async function fetchGenerations(make: string, model: string) {
   return res.json() as Promise<{ items: string[] }>;
 }
 
-/** Drop empty strings so Pydantic date/number fields accept the draft. */
-export function sanitizeDraft(draft: ListingDraft | null | undefined): ListingDraft | null {
-  if (!draft) return null;
+/** Form state with empty strings as null, so Pydantic date/number fields accept it. */
+function blankToNull<T extends object>(value: T | null | undefined): T | null {
+  if (!value) return null;
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(draft)) {
+  for (const [k, v] of Object.entries(value)) {
     if (v === "" || v === undefined) out[k] = null;
     else out[k] = v;
   }
-  return out as ListingDraft;
+  return out as T;
+}
+
+export function sanitizeDraft(draft: ListingDraft | null | undefined): ListingDraft | null {
+  return blankToNull(draft);
 }
 
 export async function copilotTurn(
@@ -381,6 +385,8 @@ export async function copilotTurn(
     /** Thread returned by the previous turn; null starts a new conversation. */
     threadId: string | null;
     draft?: ListingDraft | null;
+    /** The search the user has now; a buy turn refines it (ADR 0014). */
+    search?: SearchFilters | null;
     lang?: "pl" | "en";
   },
 ) {
@@ -389,6 +395,7 @@ export async function copilotTurn(
     thread_id: payload.threadId,
     lang: payload.lang ?? "pl",
     draft: sanitizeDraft(payload.draft),
+    search: blankToNull(payload.search),
   };
   const res = await fetch(`${API_URL}/api/copilot/turn`, {
     method: "POST",
@@ -431,6 +438,7 @@ export async function copilotTurnStream(
       thread_id: payload.threadId,
       lang: payload.lang ?? "pl",
       draft: sanitizeDraft(payload.draft),
+      search: blankToNull(payload.search),
     }),
     signal,
   });
