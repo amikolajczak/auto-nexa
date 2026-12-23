@@ -101,6 +101,7 @@ async def _execute(
             thread_id=body.thread_id,
             message=body.message,
             draft=body.draft,
+            search=body.search,
             lang=body.lang or "pl",
             on_text=on_text,
         )

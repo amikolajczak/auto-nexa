@@ -79,6 +79,8 @@ class CopilotTurnRequest(BaseModel):
     # The server keeps the conversation itself (ADR 0010).
     thread_id: UUID | None = None
     draft: ListingDraft | None = None
+    # The search filters the user has now; a buy turn refines them (ADR 0014).
+    search: ListingFilters | None = None
     # UI language: assistant_message should match (pl | en)
     lang: str = Field(default="pl", pattern="^(pl|en)$")
 

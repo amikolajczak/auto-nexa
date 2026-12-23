@@ -12,6 +12,7 @@ class CopilotState(TypedDict, total=False):
     message: str
     history: list[ChatTurn]  # earlier turns of this conversation, oldest first
     draft: ListingDraft | None  # the sell form as the user currently has it
+    search: ListingFilters | None  # the search filters as the user currently has them
     lang: str  # UI language
     # language detection
     query_language: str | None  # detected language of the message, if confident

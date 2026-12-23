@@ -127,7 +127,12 @@ async def buy(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     extracted = await model_from(config).extract_filters(
         state["message"], state.get("history") or [], catalog_hint_for_prompt({}), lang
     )
-    filters = ListingFilters.model_validate(normalize_draft_dict(extracted.model_dump(mode="json", exclude_none=True)))
+    stated = normalize_draft_dict(extracted.model_dump(mode="json", exclude_none=True))
+    # A buy turn refines the search the user has, the way the sell flow fills in the draft: the
+    # criteria stated now replace their old values, the rest stay (ADR 0014).
+    current = state.get("search")
+    base = current.model_dump(mode="json", exclude_none=True) if current else {}
+    filters = ListingFilters.model_validate({**base, **stated})
     return {"intent": Intent.BUY, "filters": filters, "assistant_message": msg(lang, "buy_applied")}
 
 
