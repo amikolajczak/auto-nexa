@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23T14:10:43+00:00",
+  "date": "2026-12-23T14:54:37+00:00",
   "model": "offline",
   "retrieval": {
     "mode": "vector",
@@ -13,7 +13,7 @@
   "turns": 38,
   "passed": 0,
   "turn_intent_accuracy": 0.737,
-  "final_fact_recall": 0.245,
+  "final_fact_recall": 0.266,
   "conversations_with_invented_facts": 0,
   "slices": {
     "correction": {
@@ -372,14 +372,6 @@
       "wrong": {
         "year_min": {
           "expected": 2017,
-          "got": null
-        },
-        "price_max": {
-          "expected": "60000",
-          "got": null
-        },
-        "fuel": {
-          "expected": "diesel",
           "got": null
         },
         "transmission": {
