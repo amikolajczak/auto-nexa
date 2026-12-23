@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import * as api from "../api/client";
+import { useModels } from "../api/useCatalog";
 import EquipmentPicker from "../components/EquipmentPicker";
 import { useCatalogLabel, useI18n } from "../i18n";
 import { useCopilot } from "../state/copilot";
@@ -62,8 +63,7 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<api.CatalogOptions | null>(null);
   const [makes, setMakes] = useState<string[]>([]);
-  const [models, setModels] = useState<string[]>([]);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const models = useModels(filters.make);
 
   const advancedCount = useMemo(() => {
     let n = 0;
@@ -76,9 +76,14 @@ export default function HomePage() {
     return n;
   }, [filters]);
 
-  useEffect(() => {
+  // Open the advanced section whenever advanced filters get set (e.g. by the copilot);
+  // the user can still close it. Adjusted during render, not in an effect.
+  const [advancedOpen, setAdvancedOpen] = useState(advancedCount > 0);
+  const [seenAdvancedCount, setSeenAdvancedCount] = useState(advancedCount);
+  if (advancedCount !== seenAdvancedCount) {
+    setSeenAdvancedCount(advancedCount);
     if (advancedCount > 0) setAdvancedOpen(true);
-  }, [advancedCount]);
+  }
 
   useEffect(() => {
     (async () => {
@@ -91,25 +96,6 @@ export default function HomePage() {
       }
     })();
   }, []);
-
-  useEffect(() => {
-    if (!filters.make) {
-      setModels([]);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await api.fetchModels(filters.make!);
-        if (!cancelled) setModels(res.items);
-      } catch {
-        if (!cancelled) setModels([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [filters.make]);
 
   useEffect(() => {
     let cancelled = false;

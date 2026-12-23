@@ -1,6 +1,7 @@
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import * as api from "../api/client";
+import { useGenerations, useModels } from "../api/useCatalog";
 import EquipmentPicker from "../components/EquipmentPicker";
 import FilePicker from "../components/FilePicker";
 import I18nForm from "../components/I18nForm";
@@ -34,8 +35,8 @@ export default function SellPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [makes, setMakes] = useState<string[]>([]);
-  const [models, setModels] = useState<string[]>([]);
-  const [generations, setGenerations] = useState<string[]>([]);
+  const models = useModels(draft.make);
+  const generations = useGenerations(draft.make, draft.model);
   const [options, setOptions] = useState<api.CatalogOptions | null>(null);
 
   useEffect(() => {
@@ -53,45 +54,6 @@ export default function SellPage() {
       }
     })();
   }, []);
-
-  useEffect(() => {
-    if (!draft.make) {
-      setModels([]);
-      setGenerations([]);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await api.fetchModels(draft.make!);
-        if (!cancelled) setModels(res.items);
-      } catch {
-        if (!cancelled) setModels([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [draft.make]);
-
-  useEffect(() => {
-    if (!draft.make || !draft.model) {
-      setGenerations([]);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await api.fetchGenerations(draft.make!, draft.model!);
-        if (!cancelled) setGenerations(res.items);
-      } catch {
-        if (!cancelled) setGenerations([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [draft.make, draft.model]);
 
   const equipment = useMemo(() => draft.equipment ?? [], [draft.equipment]);
 

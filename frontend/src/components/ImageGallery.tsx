@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ListingImage } from "../api/client";
 import { useI18n } from "../i18n";
 
@@ -14,10 +14,12 @@ export default function ImageGallery({ images, alt = "" }: Props) {
     return a.sort_order - b.sort_order;
   });
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
+  // Back to the first photo when the images change (adjusted during render, not in an effect).
+  const [shownImages, setShownImages] = useState(images);
+  if (images !== shownImages) {
+    setShownImages(images);
     setIndex(0);
-  }, [images]);
+  }
 
   if (sorted.length === 0) {
     return (
