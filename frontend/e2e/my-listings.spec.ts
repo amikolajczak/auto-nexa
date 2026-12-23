@@ -1,4 +1,4 @@
-import { API_URL, expect, newAccount, signIn, test } from "./fixtures";
+import { API_URL, expect, newAccount, signIn, test, uniqueVin } from "./fixtures";
 
 function listingPayload(vin: string) {
   return {
@@ -33,7 +33,7 @@ function listingPayload(vin: string) {
 
 test("an owner closes a listing and it leaves the search", async ({ page, request }) => {
   const account = await newAccount(request);
-  const vin = `E2E${Date.now()}`.padEnd(17, "0").slice(0, 17);
+  const vin = uniqueVin();
   const created = await request.post(`${API_URL}/api/listings`, {
     data: listingPayload(vin),
     headers: { Authorization: `Bearer ${account.token}` },
