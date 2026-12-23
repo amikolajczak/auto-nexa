@@ -1,0 +1,19 @@
+{
+  "_comment": "Minimum scores enforced by `--check`. Raise a threshold when a change improves the score; lowering one needs a reason in the pull request.",
+  "retrieval": {
+    "same-language.hit_at_1": 0.8,
+    "same-language.recall_at_k": 0.95,
+    "same-language.mrr": 0.85,
+    "cross-language.recall_at_k": 0.9
+  },
+  "copilot-offline": {
+    "passed": 13,
+    "intent_accuracy": 0.68,
+    "fact_recall": 0.5
+  },
+  "copilot-live": {
+    "passed": 31,
+    "intent_accuracy": 0.96,
+    "fact_recall": 0.97
+  }
+}

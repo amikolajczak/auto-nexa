@@ -2,6 +2,7 @@
 
     python -m eval.retrieval                # print a report
     python -m eval.retrieval --save NAME    # also write eval/results/retrieval-NAME.json
+    python -m eval.retrieval --check        # exit 1 below the minimums in eval/thresholds.json (CI)
 
 Scenarios:
 - same-language: the question is searched in the corpus of its own language (the normal path).
@@ -39,6 +40,7 @@ from app.rag.embeddings import describe_embeddings, embedding_dims  # noqa: E402
 from app.rag.ingest import reindex_knowledge  # noqa: E402
 from app.rag.languages import KNOWLEDGE_LANGUAGES, Language  # noqa: E402
 from app.rag.retrieve import SearchMode, retrieve_chunks  # noqa: E402
+from eval import gate  # noqa: E402
 
 CASES_FILE = Path(__file__).parent / "retrieval_cases.json"
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -164,11 +166,12 @@ def threshold_sweep(in_scope: list[float], out_of_scope: list[float], steps: int
     ]
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--mode", choices=get_args(SearchMode), default=get_settings().retrieval_mode)
     parser.add_argument("--save", metavar="NAME", help="write eval/results/retrieval-NAME.json")
+    parser.add_argument("--check", action="store_true", help="exit 1 below the minimums in eval/thresholds.json")
     args = parser.parse_args()
     # stdout carries the JSON report; logs must not be mixed into it.
     setup_logging(get_settings().log_format, stream=sys.stderr)
@@ -193,7 +196,8 @@ def main() -> None:
         (RESULTS_DIR / f"retrieval-{args.save}.json").write_text(
             json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
+    return gate.enforce("retrieval", report["scenarios"]) if args.check else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

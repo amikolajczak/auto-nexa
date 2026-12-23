@@ -3,6 +3,7 @@
     python -m eval.copilot                                   # offline heuristics, free
     python -m eval.copilot --live                            # COPILOT_MODEL via the API (costs money)
     python -m eval.copilot --live --model claude-opus-5-5 --save opus
+    python -m eval.copilot --check                           # exit 1 below eval/thresholds.json (CI)
 
 Uses the production contract (app.llm.contracts.CopilotModel) with the same prompts, schemas
 and catalog hints as the graph. Each case in copilot_cases.json gives the expected intent and,
@@ -18,6 +19,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,7 @@ from app.llm.anthropic_model import AnthropicCopilotModel  # noqa: E402
 from app.llm.claude_client import get_anthropic  # noqa: E402
 from app.llm.contracts import ChatTurn, CopilotModel, Intent  # noqa: E402
 from app.llm.offline import OfflineCopilotModel  # noqa: E402
+from eval import gate  # noqa: E402
 
 CASES = Path(__file__).parent / "copilot_cases.json"
 RESULTS = Path(__file__).parent / "results"
@@ -147,6 +150,7 @@ def main() -> int:
     parser.add_argument("--live", action="store_true", help="call the API (costs money)")
     parser.add_argument("--model", help="model id for --live (default: COPILOT_MODEL)")
     parser.add_argument("--save", metavar="NAME", help="write results/copilot-NAME.json")
+    parser.add_argument("--check", action="store_true", help="exit 1 below the minimums in eval/thresholds.json")
     args = parser.parse_args()
     setup_logging("console", stream=sys.stderr)
 
@@ -166,6 +170,7 @@ def main() -> int:
     extraction = [r for r in results if r.extraction]
     expected_facts = sum(r.expected_facts for r in extraction)
     report: dict[str, Any] = {
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "model": model_name,
         "cases": len(results),
         "passed": sum(r.passed for r in results),
@@ -185,6 +190,8 @@ def main() -> int:
     if args.save:
         RESULTS.mkdir(exist_ok=True)
         (RESULTS / f"copilot-{args.save}.json").write_text(output + "\n", encoding="utf-8")
+    if args.check:
+        return gate.enforce("copilot-live" if args.live else "copilot-offline", report)
     return 0
 
 
