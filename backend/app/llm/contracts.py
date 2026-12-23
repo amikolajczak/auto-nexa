@@ -78,7 +78,13 @@ class ListingFacts(BaseModel):
     transmission: Transmission | None = None
     drivetrain: Drivetrain | None = None
     body_type: BodyType | None = None
-    price: int | None = Field(default=None, description="Asking price in PLN, as a whole number")
+    price: int | None = Field(
+        default=None,
+        description=(
+            "The price the seller asks for the car now, in PLN, as a whole number. Not what they paid "
+            "for it or any other amount they mention; null if they have not named an asking price"
+        ),
+    )
     vin: str | None = None
     plate_number: str | None = None
     first_registration_date: date | None = None
