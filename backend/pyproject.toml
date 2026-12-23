@@ -1,6 +1,7 @@
 [project]
 name = "auto-nexa-api"
 version = "1.0.0"
+license = { text = "MIT" }
 description = "Auto Nexa marketplace API with a LangGraph copilot"
 requires-python = ">=3.12"
 
