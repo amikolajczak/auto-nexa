@@ -5,6 +5,11 @@ export const API_URL = process.env.E2E_API_URL ?? "http://localhost:18000";
 /** Seeded by scripts/seed.py: owns the ten demo listings. */
 export const DEMO_USER = { email: "demo@example.com", password: "demo12345" };
 
+/** A VIN no other listing has: 17 characters, none of the letters I, O or Q. */
+export function uniqueVin(): string {
+  return `E2E${Date.now()}${Math.floor(Math.random() * 10)}`.padEnd(17, "0").slice(0, 17);
+}
+
 export type Account = { email: string; password: string; token: string };
 
 /** A fresh, verified account (the e2e stack runs in demo mode), created through the API. */
