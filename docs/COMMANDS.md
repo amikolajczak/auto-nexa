@@ -123,6 +123,11 @@ curl -X POST http://localhost:8000/api/copilot/turn `
   -H "Content-Type: application/json" -H "Authorization: Bearer <token>" `
   -d "{\"message\":\"Looking to buy petrol, up to 100k, from 2020\",\"lang\":\"en\"}"
 
+# The same turn streamed as Server-Sent Events (-N: print events as they arrive)
+curl -N -X POST http://localhost:8000/api/copilot/turn/stream `
+  -H "Content-Type: application/json" -H "Authorization: Bearer <token>" `
+  -d "{\"message\":\"How long do I have to edit a listing?\",\"lang\":\"en\"}"
+
 # Delete copilot conversations idle for more than 30 days (schedule this in a deployment)
 docker compose exec api python -m scripts.purge_copilot_threads --days 30
 

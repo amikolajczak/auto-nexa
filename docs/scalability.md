@@ -41,9 +41,11 @@ The per-replica embedding model and the LLM become the constraints:
   memory and couples API scaling to model scaling. Serve embeddings from a dedicated
   service (batched, possibly GPU), or use the `api` embedding provider. Cache query
   embeddings in Redis keyed by `(model, normalised text)`; FAQ questions repeat a lot.
-- **Async LLM path and streaming.** LLM calls are blocking today, so each in-flight copilot
-  turn holds a worker thread for seconds. Use the async client for copilot turns and stream
-  answers over SSE; keep CRUD synchronous, where the database is the limit, not threads.
+- **Async LLM path and streaming (done, [ADR 0011](decisions/0011-async-copilot-and-streamed-answers.md)).**
+  A turn waiting on the model holds no worker thread, so copilot concurrency per replica is
+  bounded by provider limits, not the thread pool; answers stream over SSE. CRUD stays
+  synchronous, where the database is the limit. Next at this scale: more uvicorn workers per
+  replica, and a reverse proxy with buffering off for `/api/copilot/turn/stream`.
 - **LLM cost and limits.** The stable system prompts (instructions, field glossary, catalog)
   are already marked for prompt caching and the copilot runs on Haiku at under $0.0002 per
   message ([ADR 0009](decisions/0009-llm-contract-structured-outputs.md)). At this scale,
