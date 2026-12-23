@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import * as api from "../api/client";
 import I18nForm from "./I18nForm";
 import { useI18n } from "../i18n";

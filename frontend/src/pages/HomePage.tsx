@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import * as api from "../api/client";
 import { useModels } from "../api/useCatalog";
 import EquipmentPicker from "../components/EquipmentPicker";

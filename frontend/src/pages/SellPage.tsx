@@ -1,5 +1,5 @@
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import * as api from "../api/client";
 import { useGenerations, useModels } from "../api/useCatalog";
 import EquipmentPicker from "../components/EquipmentPicker";

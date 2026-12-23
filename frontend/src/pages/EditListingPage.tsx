@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import * as api from "../api/client";
 import EquipmentPicker from "../components/EquipmentPicker";
 import FilePicker from "../components/FilePicker";
