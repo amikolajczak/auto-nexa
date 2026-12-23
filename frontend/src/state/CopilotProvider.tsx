@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import type { ListingDraft, SearchFilters } from "../api/client";
-import { useI18n } from "../i18n";
-import { CopilotContext, isWelcomeMessage, type ChatMsg } from "./copilot";
+import { CopilotContext, type ChatMsg } from "./copilot";
 
 const emptyDraft: ListingDraft = {
   title: "",
@@ -46,10 +45,24 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
+/** The greeting row; its text is translated when rendered, so it follows the UI language. */
+const WELCOME: ChatMsg = { role: "assistant", content: "", welcome: true };
+
+// Chats saved before the welcome flag stored the greeting as text in either language.
+const LEGACY_WELCOME_PREFIXES = ["Opisz auto do sprzedaży", "Describe a car to sell"];
+
+/** Saved messages with the greeting first, as a flagged row. */
+function withWelcome(saved: ChatMsg[]): ChatMsg[] {
+  const [first, ...rest] = saved;
+  const isGreeting =
+    first?.role === "assistant" &&
+    (first.welcome || !first.content || LEGACY_WELCOME_PREFIXES.some((p) => first.content.startsWith(p)));
+  return isGreeting ? [WELCOME, ...rest] : [WELCOME, ...saved];
+}
+
 export function CopilotProvider({ children }: { children: React.ReactNode }) {
-  const { t, lang } = useI18n();
   const [messages, setMessages] = useState<ChatMsg[]>(() =>
-    loadJson("ac_copilot_messages", [{ role: "assistant", content: "" }]),
+    withWelcome(loadJson<ChatMsg[]>("ac_copilot_messages", [])),
   );
   const [draft, setDraft] = useState<ListingDraft>(() => loadJson("ac_copilot_draft", emptyDraft));
   const [filters, setFilters] = useState<SearchFilters>(() => loadJson("ac_copilot_filters", {}));
@@ -64,10 +77,6 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const welcomeMessage = useCallback((): ChatMsg => {
-    return { role: "assistant", content: t("copilot.welcome") };
-  }, [t]);
-
   const setThreadId = useCallback(
     (id: string | null) => {
       setThreadIdState(id);
@@ -77,39 +86,12 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetChat = useCallback(() => {
-    const next = [welcomeMessage()];
+    const next = [WELCOME];
     setMessages(next);
     persist("ac_copilot_messages", next);
     setThreadId(null);
     setChatEpoch((n) => n + 1);
-  }, [persist, welcomeMessage, setThreadId]);
-
-  // Keep welcome bubble in sync with UI language
-  useEffect(() => {
-    const welcome = t("copilot.welcome");
-    setMessages((prev) => {
-      if (prev.length === 0) {
-        const next = [{ role: "assistant" as const, content: welcome }];
-        persist("ac_copilot_messages", next);
-        return next;
-      }
-      if (
-        prev.length === 1 &&
-        prev[0].role === "assistant" &&
-        (isWelcomeMessage(prev[0].content) || !prev[0].content)
-      ) {
-        const next = [{ role: "assistant" as const, content: welcome }];
-        persist("ac_copilot_messages", next);
-        return next;
-      }
-      if (prev[0]?.role === "assistant" && isWelcomeMessage(prev[0].content)) {
-        const next = [{ ...prev[0], content: welcome }, ...prev.slice(1)];
-        persist("ac_copilot_messages", next);
-        return next;
-      }
-      return prev;
-    });
-  }, [lang, t, persist]);
+  }, [persist, setThreadId]);
 
   const mergeDraft = useCallback(
     (partial: ListingDraft) => {

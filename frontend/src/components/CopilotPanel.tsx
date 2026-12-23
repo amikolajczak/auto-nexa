@@ -5,7 +5,7 @@ import * as api from "../api/client";
 import I18nForm from "./I18nForm";
 import { useI18n } from "../i18n";
 import { useAuth } from "../state/auth";
-import { isWelcomeMessage, useCopilot } from "../state/copilot";
+import { useCopilot } from "../state/copilot";
 
 type Props = {
   open: boolean;
@@ -47,7 +47,7 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
   const abortRef = useRef<AbortController | null>(null);
 
   const loginNext = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
-  const canClear = messages.some((m) => m.role === "user" || (m.role === "assistant" && !isWelcomeMessage(m.content)));
+  const canClear = messages.some((m) => !m.welcome);
 
   useEffect(() => {
     epochRef.current = chatEpoch;
@@ -225,7 +225,7 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
                     <span>{m.content}</span>
                   </p>
                 ) : (
-                  <p className="whitespace-pre-wrap">{m.content}</p>
+                  <p className="whitespace-pre-wrap">{m.welcome ? t("copilot.welcome") : m.content}</p>
                 )}
                 {m.sources && m.sources.length > 0 && (
                   <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">

@@ -12,6 +12,8 @@ export type ChatMsg = {
   sources?: SourceRef[];
   /** Language the answer was given in, when it follows the question rather than the UI. */
   answerLanguage?: Lang;
+  /** The greeting row: shown as the translated welcome text, not part of the conversation. */
+  welcome?: boolean;
 };
 
 export type CopilotCtx = {
@@ -33,12 +35,6 @@ export type CopilotCtx = {
 };
 
 export const CopilotContext = createContext<CopilotCtx | null>(null);
-
-const WELCOME_MARKERS = ["Opisz auto do sprzedaży", "Describe a car to sell"];
-
-export function isWelcomeMessage(content: string): boolean {
-  return WELCOME_MARKERS.some((m) => content.startsWith(m));
-}
 
 export function useCopilot() {
   const ctx = useContext(CopilotContext);
