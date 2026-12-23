@@ -147,11 +147,14 @@ $env:TEST_DATABASE_URL="postgresql+psycopg://autocopilot:autocopilot@localhost:5
 $env:TEST_REDIS_URL="redis://localhost:6379/15"
 
 pytest -q
-python -m eval.retrieval
-python -m eval.copilot
+python -m eval.retrieval --check      # --check: exit 1 below eval/thresholds.json, as in CI
+python -m eval.copilot --check
 # Live Claude (costs money; about $0.004 per run on Haiku):
-# python -m eval.copilot --live --save my-run
+# python -m eval.copilot --live --check --save my-run
 ```
+
+On GitHub the live eval runs only by hand: Actions → "Eval (live LLM)" → Run workflow,
+choose the model. It uses the `ANTHROPIC_API_KEY` repository secret.
 
 ---
 

@@ -207,6 +207,14 @@ nothing unstated is invented.
 Haiku passes the whole set, so it is a regression check rather than a model ranking; see
 [ADR 0009](docs/decisions/0009-llm-contract-structured-outputs.md).
 
+### Quality gate
+
+Minimum scores live in [`backend/eval/thresholds.json`](backend/eval/thresholds.json), set
+just under the measurements above. Every pull request runs the retrieval eval with the
+production embedding model and the offline copilot eval, and fails if a score drops below
+its minimum. The live eval against Claude costs money, so it runs only when started by hand
+(Actions → "Eval (live LLM)"), with its own, stricter thresholds.
+
 ---
 
 ## Development
@@ -222,13 +230,14 @@ export TEST_REDIS_URL=redis://localhost:6379/15
 
 ruff check . ../scripts && mypy app tests eval
 pytest -q                                   # tests whose database URL is unset are skipped
-python -m eval.retrieval --save my-run      # retrieval metrics, in a rolled-back transaction
-python -m eval.copilot                      # copilot contract, offline; --live calls the API (costs money)
+python -m eval.retrieval --check            # retrieval metrics, in a rolled-back transaction
+python -m eval.copilot --check              # copilot contract, offline; --live calls the API (costs money)
 
 cd ../frontend && npm ci && npm run typecheck && npm run lint && npm run build
 ```
 
-CI runs all of the above on every pull request, plus a build of both production images;
+CI runs all of the above on every pull request (the evals with `--check`), plus a build of
+both production images;
 `main` accepts changes only through pull requests with passing checks.
 
 ### API surface
