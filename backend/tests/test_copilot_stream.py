@@ -80,7 +80,9 @@ def test_a_model_outage_becomes_an_error_event_and_nothing_is_stored(
 
     events = _events(client)
 
-    assert events == [("error", {"status": 503, "detail": events[0][1]["detail"], "retry_after": 20})]
+    assert events == [
+        ("error", {"status": 503, "code": "copilot_unavailable", "detail": events[0][1]["detail"], "retry_after": 20})
+    ]
     assert db_session.scalar(select(func.count()).select_from(CopilotMessage)) == before
 
 
@@ -93,7 +95,15 @@ def test_an_unexpected_failure_still_ends_the_stream_with_an_error_event(
     monkeypatch.setattr("app.api.copilot.run_copilot", broken)
 
     assert _events(client) == [
-        ("error", {"status": 500, "detail": "The copilot failed unexpectedly.", "retry_after": None})
+        (
+            "error",
+            {
+                "status": 500,
+                "code": "copilot_failed",
+                "detail": "The copilot failed unexpectedly.",
+                "retry_after": None,
+            },
+        )
     ]
 
 

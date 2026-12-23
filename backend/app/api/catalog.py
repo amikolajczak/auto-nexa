@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
+from app.api.errors import ApiError, ErrorCode
 from app.catalog.loader import catalog_options, list_generations, list_makes, list_models
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
@@ -14,7 +15,7 @@ def get_makes() -> dict:
 def get_models(make: str = Query(..., min_length=1)) -> dict:
     items = list_models(make)
     if not items:
-        raise HTTPException(status_code=404, detail="Unknown make")
+        raise ApiError(404, ErrorCode.UNKNOWN_MAKE, "Unknown make")
     return {"items": items}
 
 
@@ -25,7 +26,7 @@ def get_generations(
 ) -> dict:
     items = list_generations(make, model)
     if not items:
-        raise HTTPException(status_code=404, detail="Unknown make/model")
+        raise ApiError(404, ErrorCode.UNKNOWN_MODEL, "Unknown make/model")
     return {"items": items}
 
 

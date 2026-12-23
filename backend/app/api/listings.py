@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.api.errors import ApiError, ErrorCode
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.user import User
@@ -66,7 +67,7 @@ def get_listing(
 ) -> ListingOut:
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     return listing_service.to_listing_out(listing, storage)
 
 
@@ -78,9 +79,9 @@ def delete_listing(
 ) -> None:
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Not your listing")
+        raise ApiError(403, ErrorCode.NOT_YOUR_LISTING, "Not your listing")
     listing_service.delete_listing(db, listing)
 
 
@@ -104,8 +105,10 @@ def create_listing(
     return listing_service.to_listing_out(listing, storage)
 
 
-def _duplicate_vin() -> HTTPException:
-    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An active listing with this VIN already exists")
+def _duplicate_vin() -> ApiError:
+    return ApiError(
+        status.HTTP_409_CONFLICT, ErrorCode.VIN_ALREADY_LISTED, "An active listing with this VIN already exists"
+    )
 
 
 @router.patch("/{listing_id}", response_model=ListingOut)
@@ -118,14 +121,14 @@ def update_listing(
 ) -> ListingOut:
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Not your listing")
+        raise ApiError(403, ErrorCode.NOT_YOUR_LISTING, "Not your listing")
     try:
         listing = listing_service.update_listing(db, listing, body)
     except ValidationError as exc:
         # Same 422 shape as request-body validation; the patch made the listing inconsistent.
-        raise RequestValidationError(exc.errors(include_url=False, include_context=False)) from exc
+        raise RequestValidationError(exc.errors(include_url=False)) from exc
     except listing_service.DuplicateActiveVin as exc:
         raise _duplicate_vin() from exc
     return listing_service.to_listing_out(listing, storage)
@@ -141,21 +144,22 @@ def presign_image(
 ) -> PresignResponse:
     settings = get_settings()
     if body.content_type not in settings.allowed_image_type_list:
-        raise HTTPException(status_code=400, detail=f"Unsupported content type: {body.content_type}")
+        raise ApiError(400, ErrorCode.IMAGE_TYPE_UNSUPPORTED, f"Unsupported image type: {body.content_type}")
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Not your listing")
+        raise ApiError(403, ErrorCode.NOT_YOUR_LISTING, "Not your listing")
     if len(listing.images) >= settings.max_images_per_listing:
-        raise HTTPException(status_code=400, detail="Image limit reached")
+        raise ApiError(400, ErrorCode.IMAGE_LIMIT_REACHED, "Image limit reached")
     key = storage.build_object_key(listing_id, body.content_type)
     try:
         upload_url = storage.presign_put(key, body.content_type)
     except NotImplementedError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail="Presigned upload requires STORAGE_BACKEND=s3; use multipart POST /images instead",
+        raise ApiError(
+            400,
+            ErrorCode.PRESIGNED_UPLOAD_UNAVAILABLE,
+            "Presigned upload requires STORAGE_BACKEND=s3; use multipart POST /images instead",
         ) from exc
     return PresignResponse(upload_url=upload_url, object_key=key, public_url=storage.public_url(key))
 
@@ -171,13 +175,13 @@ def confirm_image(
     settings = get_settings()
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Not your listing")
+        raise ApiError(403, ErrorCode.NOT_YOUR_LISTING, "Not your listing")
     if len(listing.images) >= settings.max_images_per_listing:
-        raise HTTPException(status_code=400, detail="Image limit reached")
+        raise ApiError(400, ErrorCode.IMAGE_LIMIT_REACHED, "Image limit reached")
     if not body.object_key.startswith(f"listings/{listing_id}/"):
-        raise HTTPException(status_code=400, detail="Invalid object key")
+        raise ApiError(400, ErrorCode.UPLOAD_KEY_INVALID, "Invalid object key")
     listing_service.add_image(
         db,
         listing,
@@ -202,23 +206,25 @@ def upload_image_multipart(
     settings = get_settings()
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Not your listing")
+        raise ApiError(403, ErrorCode.NOT_YOUR_LISTING, "Not your listing")
     if len(listing.images) >= settings.max_images_per_listing:
-        raise HTTPException(status_code=400, detail="Image limit reached")
+        raise ApiError(400, ErrorCode.IMAGE_LIMIT_REACHED, "Image limit reached")
     # Read at most one byte past the limit: enough to detect an oversized file without
     # loading it into memory. (The request body itself is capped at the reverse proxy.)
     data = file.file.read(settings.max_image_bytes + 1)
     if len(data) > settings.max_image_bytes:
-        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File too large")
+        raise ApiError(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, ErrorCode.IMAGE_TOO_LARGE, "File too large")
     try:
         content_type = detect_image_type(data)
     except InvalidImage as exc:
-        raise HTTPException(status_code=400, detail="File is not a valid image") from exc
+        raise ApiError(400, ErrorCode.IMAGE_INVALID, "File is not a valid image") from exc
     if content_type not in settings.allowed_image_type_list:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=f"Unsupported image type: {content_type}"
+        raise ApiError(
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            ErrorCode.IMAGE_TYPE_UNSUPPORTED,
+            f"Unsupported image type: {content_type}",
         )
     key = storage.build_object_key(listing_id, content_type)
     storage.put_bytes(key, data, content_type)
@@ -237,10 +243,10 @@ def delete_listing_image(
 ) -> ListingOut:
     listing = listing_service.get_listing(db, listing_id)
     if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+        raise ApiError(404, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Not your listing")
+        raise ApiError(403, ErrorCode.NOT_YOUR_LISTING, "Not your listing")
     updated = listing_service.delete_image(db, listing, image_id, storage)
     if not updated:
-        raise HTTPException(status_code=404, detail="Image not found")
+        raise ApiError(404, ErrorCode.IMAGE_NOT_FOUND, "Image not found")
     return listing_service.to_listing_out(updated, storage)
