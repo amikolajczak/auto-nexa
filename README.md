@@ -170,6 +170,7 @@ the problem, the options considered, the choice and its costs.
 | Data model | NULL means "does not apply"; integrity rules are CHECK constraints in the database | [0008](docs/decisions/0008-listing-integrity-null-and-check.md) |
 | LLM contract | Four typed operations over structured outputs; no JSON parsed from text; Haiku chosen by measurement | [0009](docs/decisions/0009-llm-contract-structured-outputs.md) |
 | Copilot state | Conversations stored server-side in own tables, not sent by the client | [0010](docs/decisions/0010-server-side-copilot-conversations.md) |
+| Runtime | Async model path; knowledge-base answers streamed over SSE; CRUD stays sync | [0011](docs/decisions/0011-async-copilot-and-streamed-answers.md) |
 
 How the system would change at 10× and 100× traffic: [`docs/scalability.md`](docs/scalability.md).
 
@@ -248,7 +249,8 @@ both production images;
 | GET | `/api/listings` | filters, sorting, paging |
 | POST / PATCH / DELETE | `/api/listings[/{id}]` | owner only; validated as a whole listing |
 | POST | `/api/listings/{id}/images` | multipart; type detected from the bytes |
-| POST | `/api/copilot/turn` | one copilot turn; signed-in users; continues `thread_id` |
+| POST | `/api/copilot/turn/stream` | one copilot turn as Server-Sent Events (`delta`, `done`, `error`); used by the UI |
+| POST | `/api/copilot/turn` | the same turn as one JSON response; signed-in users; continues `thread_id` |
 | POST | `/api/admin/reindex` | admin only |
 | GET | `/health/live`, `/health/ready` | readiness returns 503 when a dependency fails |
 
@@ -258,7 +260,6 @@ both production images;
 
 - The copilot eval set (32 cases) is saturated by Haiku: it catches regressions but cannot
   rank stronger models. Long conversations and self-corrections are not covered yet.
-- Copilot turns are synchronous requests; replies are not streamed.
 - The listing draft is still sent by the client, because the user edits it in the form
   between turns.
 - No payments or buyer-seller messaging.
