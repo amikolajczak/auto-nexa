@@ -13,6 +13,7 @@ from app.catalog.resolve import (
     catalog_hint_for_prompt,
     choices_for_field,
     format_choices,
+    infer_generation_from_text,
     infer_make_model_from_text,
     normalize_draft_dict,
 )
@@ -119,6 +120,12 @@ async def sell(state: CopilotState, config: RunnableConfig) -> dict[str, Any]:
     inferred = infer_make_model_from_text(state["message"], {**known, **incoming})
     for key, value in inferred.items():
         incoming.setdefault(key, value)
+    # Same for a generation the text names by its code ("Golf VII") but the extraction left out.
+    car = {**known, **incoming}
+    if not car.get("generation") and car.get("make") and car.get("model"):
+        generation = infer_generation_from_text(state["message"], str(car["make"]), str(car["model"]))
+        if generation:
+            incoming["generation"] = generation
     return next_sell_step(merge_draft(existing, incoming), lang)
 
 

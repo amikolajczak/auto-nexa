@@ -70,6 +70,17 @@ def test_sell_merges_facts_into_the_draft_and_code_asks_for_the_next_field() -> 
     assert result["assistant_message"].startswith("Almost done")
 
 
+def test_a_generation_named_by_its_code_is_kept_when_the_extraction_leaves_it_out() -> None:
+    model = ScriptedModel(Intent.SELL, facts=ListingFacts(make="Volkswagen", model="Golf", year=2016))
+
+    result = _run(model, "Sprzedam VW Golfa VII z 2016")
+
+    draft = result["listing_draft"]
+    assert draft is not None
+    assert draft.generation == "VII (2012-2020)"
+    assert result["missing_fields"][0] == "mileage"
+
+
 def test_buy_turns_extracted_criteria_into_filters() -> None:
     model = ScriptedModel(Intent.BUY, filters=FilterExtraction(fuel=Fuel.PETROL, price_max=100_000))
 
