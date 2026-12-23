@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import * as api from "../api/client";
 import { useI18n } from "../i18n";
 
-type Outcome = { ok: boolean; message: string };
+type Outcome = { ok: boolean; message: string; code?: string };
 
 export default function VerifyEmailPage() {
   const { t } = useI18n();
@@ -18,13 +18,19 @@ export default function VerifyEmailPage() {
     if (!token || sentFor.current === token) return;
     sentFor.current = token;
     api.verifyEmail(token).then(
-      (res) => setOutcome({ ok: true, message: res.message }),
+      (res) => setOutcome({ ok: true, message: res.message, code: res.code }),
       (e) => setOutcome({ ok: false, message: e instanceof Error ? e.message : String(e) }),
     );
   }, [token]);
 
   const ok = outcome?.ok ?? false;
-  const message = !token ? t("auth.noToken") : (outcome?.message ?? t("auth.verifying"));
+  const message = !token
+    ? t("auth.noToken")
+    : outcome
+      ? outcome.code
+        ? t(`message.${outcome.code}`, undefined, outcome.message)
+        : outcome.message
+      : t("auth.verifying");
 
   return (
     <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

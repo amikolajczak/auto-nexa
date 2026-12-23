@@ -1,4 +1,7 @@
-import { apiError } from "./errors";
+import { ApiError, apiError, codedText } from "./errors";
+
+/** A message for the user; `code` picks its translation (ADR 0012), `message` is the English fallback. */
+export type ApiMessage = { message: string; code: string };
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -198,7 +201,7 @@ export async function register(payload: RegisterPayload) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw await apiError(res);
-  return res.json() as Promise<{ message: string; email: string }>;
+  return res.json() as Promise<ApiMessage & { email: string }>;
 }
 
 export async function login(email: string, password: string) {
@@ -214,7 +217,7 @@ export async function login(email: string, password: string) {
 export async function verifyEmail(token: string) {
   const res = await fetch(`${API_URL}/api/auth/verify-email?token=${encodeURIComponent(token)}`);
   if (!res.ok) throw await apiError(res);
-  return res.json() as Promise<{ message: string }>;
+  return res.json() as Promise<ApiMessage>;
 }
 
 export async function resendVerification(email: string) {
@@ -224,7 +227,7 @@ export async function resendVerification(email: string) {
     body: JSON.stringify({ email }),
   });
   if (!res.ok) throw await apiError(res);
-  return res.json() as Promise<{ message: string }>;
+  return res.json() as Promise<ApiMessage>;
 }
 
 export async function forgotPassword(email: string) {
@@ -234,7 +237,7 @@ export async function forgotPassword(email: string) {
     body: JSON.stringify({ email }),
   });
   if (!res.ok) throw await apiError(res);
-  return res.json() as Promise<{ message: string }>;
+  return res.json() as Promise<ApiMessage>;
 }
 
 export async function resetPassword(token: string, password: string, password_confirm: string) {
@@ -244,7 +247,7 @@ export async function resetPassword(token: string, password: string, password_co
     body: JSON.stringify({ token, password, password_confirm }),
   });
   if (!res.ok) throw await apiError(res);
-  return res.json() as Promise<{ message: string }>;
+  return res.json() as Promise<ApiMessage>;
 }
 
 export async function fetchListings(filters: SearchFilters & { page?: number } = {}) {
@@ -395,13 +398,15 @@ export async function copilotTurn(
 }
 
 /** A failure reported inside the event stream, after the response had already started. */
-export class CopilotStreamError extends Error {
+export class CopilotStreamError extends ApiError {
   constructor(
     message: string,
-    readonly status: number,
+    status: number,
+    code: string | null,
     readonly retryAfter: number | null,
   ) {
-    super(message);
+    super(message, status, code);
+    this.name = "CopilotStreamError";
   }
 }
 
@@ -447,8 +452,9 @@ export async function copilotTurnStream(
       if (event === "delta") onText((parsed as { text: string }).text);
       else if (event === "done") return parsed as CopilotResponse;
       else if (event === "error") {
-        const failure = parsed as { status: number; detail: string; retry_after: number | null };
-        throw new CopilotStreamError(failure.detail, failure.status, failure.retry_after);
+        const failure = parsed as { status: number; code: string; detail: string; retry_after: number | null };
+        const message = codedText("error", failure.code, failure.detail);
+        throw new CopilotStreamError(message, failure.status, failure.code, failure.retry_after);
       }
     }
   }
