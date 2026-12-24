@@ -233,5 +233,6 @@ Full template: [../.env.example](../.env.example)
 | File | Contents |
 |------|----------|
 | [COMMANDS.md](./COMMANDS.md) | This file |
+| [DEPLOY_AWS.md](./DEPLOY_AWS.md) | Deploying to one EC2 instance behind Caddy |
 | [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) | Recording scenario |
 | [demo.mp4](./demo.mp4) | Product demo video |

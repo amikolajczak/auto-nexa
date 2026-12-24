@@ -66,6 +66,11 @@ nginx on port 8080, and a one-off `release` job that runs migrations and the inc
 knowledge-base index before the API starts. The API refuses to start in production with
 placeholder secrets. More commands: [`docs/COMMANDS.md`](./docs/COMMANDS.md).
 
+To deploy, CI publishes both images to GitHub Container Registry after each green run on
+main. [`docs/DEPLOY_AWS.md`](./docs/DEPLOY_AWS.md) runs them on one 2 GB EC2 instance behind
+Caddy (HTTPS), with MiniLM embeddings to fit the memory
+([ADR 0015](docs/decisions/0015-lighter-embedding-model-zero-padded.md)).
+
 ---
 
 ## Architecture
