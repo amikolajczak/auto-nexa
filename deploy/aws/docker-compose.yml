@@ -1,0 +1,100 @@
+# One small host (AWS t3.small, 2 GB): the published images behind Caddy, which serves HTTPS
+# and routes /api to the API and everything else to the web image. Nothing but Caddy is
+# reachable from outside. Steps: docs/DEPLOY_AWS.md.
+#
+#   cp env.example .env   # then fill it in
+#   docker compose pull && docker compose up -d
+#
+# Every `up` runs migrations and the seed. Both are idempotent: the seed keeps existing
+# listings, re-embeds the knowledge base only when it changed, and applies DEMO_PASSWORD.
+
+name: auto-nexa
+
+x-api-image: &api-image ${IMAGE_PREFIX:-ghcr.io/amikolajczak}/auto-nexa-api:${IMAGE_TAG:-latest}
+x-database-url: &database-url postgresql+psycopg://autocopilot:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/autocopilot
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: autocopilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: autocopilot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autocopilot -d autocopilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  release:
+    image: *api-image
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+      STORAGE_BACKEND: local
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed"]
+    volumes:
+      - upload_data:/data/uploads
+      - model_cache:/data/models
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: *api-image
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: local
+    volumes:
+      - upload_data:/data/uploads
+      - model_cache:/data/models
+    depends_on:
+      release:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: ${IMAGE_PREFIX:-ghcr.io/amikolajczak}/auto-nexa-web:${IMAGE_TAG:-latest}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  upload_data:
+  model_cache:
+  caddy_data:
+  caddy_config:
