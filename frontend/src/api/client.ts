@@ -1,10 +1,11 @@
 import { currentLang } from "../i18n/translate";
+import { apiBaseUrl } from "./baseUrl";
 import { ApiError, apiError, codedText } from "./errors";
 
 /** A message for the user; `code` picks its translation (ADR 0012), `message` is the English fallback. */
 export type ApiMessage = { message: string; code: string };
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_URL = apiBaseUrl(import.meta.env.VITE_API_URL);
 
 export type ListingImage = {
   id: number;
