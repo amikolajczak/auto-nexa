@@ -39,7 +39,8 @@ class LocalModel:
 
 
 LOCAL_MODELS: dict[str, LocalModel] = {
-    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": LocalModel(dims=384),
+    # 0.70 keeps 37/40 answerable questions and rejects 5/6 off-topic ones (ADR 0015).
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": LocalModel(dims=384, max_distance=0.70),
     "sentence-transformers/paraphrase-multilingual-mpnet-base-v2": LocalModel(dims=768),
     "intfloat/multilingual-e5-large": LocalModel(
         dims=1024, query_prefix="query: ", passage_prefix="passage: ", max_distance=0.20
