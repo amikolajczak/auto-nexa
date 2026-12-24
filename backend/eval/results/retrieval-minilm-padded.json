@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-24T11:13:28+00:00",
+  "embeddings": {
+    "provider": "local",
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dims": 1536,
+    "model_dims": 384
+  },
+  "mode": "vector",
+  "k": 5,
+  "scenarios": {
+    "same-language": {
+      "cases": 40,
+      "hit_at_1": 0.75,
+      "recall_at_k": 0.975,
+      "mrr": 0.8370833333333334,
+      "failures": [
+        "buyer-contact-pl"
+      ]
+    },
+    "cross-language": {
+      "cases": 40,
+      "hit_at_1": 0.75,
+      "recall_at_k": 0.9,
+      "mrr": 0.8133333333333332,
+      "failures": [
+        "buyer-contact-pl",
+        "buyer-contact-en",
+        "guide-publish-pl",
+        "guide-publish-en"
+      ]
+    }
+  },
+  "latency_ms": {
+    "median": 29.2,
+    "p95": 37.7
+  },
+  "best_cosine_distance": {
+    "in-scope": {
+      "min": 0.176,
+      "median": 0.476,
+      "max": 0.812
+    },
+    "out-of-scope": {
+      "min": 0.64,
+      "median": 0.753,
+      "max": 0.879
+    }
+  },
+  "threshold_sweep": [
+    {
+      "max_distance": 0.176,
+      "answerable_kept": 0.025,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.234,
+      "answerable_kept": 0.025,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.293,
+      "answerable_kept": 0.025,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.352,
+      "answerable_kept": 0.075,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.41,
+      "answerable_kept": 0.225,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.469,
+      "answerable_kept": 0.5,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.527,
+      "answerable_kept": 0.7,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.586,
+      "answerable_kept": 0.875,
+      "off_topic_rejected": 1.0
+    },
+    {
+      "max_distance": 0.644,
+      "answerable_kept": 0.9,
+      "off_topic_rejected": 0.833
+    },
+    {
+      "max_distance": 0.703,
+      "answerable_kept": 0.925,
+      "off_topic_rejected": 0.833
+    },
+    {
+      "max_distance": 0.762,
+      "answerable_kept": 0.975,
+      "off_topic_rejected": 0.333
+    },
+    {
+      "max_distance": 0.82,
+      "answerable_kept": 1.0,
+      "off_topic_rejected": 0.167
+    },
+    {
+      "max_distance": 0.879,
+      "answerable_kept": 1.0,
+      "off_topic_rejected": 0.0
+    }
+  ]
+}
