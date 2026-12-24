@@ -17,18 +17,15 @@ _root = Path(__file__).resolve().parents[1]
 _backend = _root / "backend"
 sys.path.insert(0, str(_backend if _backend.exists() else _root))
 
-from app.core.security import hash_password  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.models.listing import Listing, ListingImage  # noqa: E402
-from app.models.user import User  # noqa: E402
 from app.rag.ingest import reindex_knowledge  # noqa: E402
+from app.services.demo_account import DEMO_EMAIL, ensure_demo_user  # noqa: E402
 from app.services.storage import get_storage  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("seed")
-
-DEMO_EMAIL = "demo@example.com"
-DEMO_PASSWORD = "demo12345"
 
 _DEFAULTS = {
     "transmission": "manual",
@@ -266,28 +263,10 @@ def main() -> None:
     storage.ensure_bucket()
     db = SessionLocal()
     try:
-        user = db.scalars(select(User).where(User.email == DEMO_EMAIL)).first()
-        if not user:
-            user = User(
-                email=DEMO_EMAIL,
-                password_hash=hash_password(DEMO_PASSWORD),
-                first_name="Demo",
-                last_name="User",
-                phone="+48123456789",
-                email_verified=True,
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            logger.info("Created demo user %s / %s", DEMO_EMAIL, DEMO_PASSWORD)
-        else:
-            if not user.email_verified:
-                user.email_verified = True
-                user.first_name = user.first_name or "Demo"
-                user.last_name = user.last_name or "User"
-                user.phone = user.phone or "+48123456789"
-                db.commit()
-            logger.info("Demo user already exists")
+        user, password_set = ensure_demo_user(db, get_settings())
+        db.commit()
+        # Never log the password itself: outside development it comes from a secret.
+        logger.info("Demo user %s ready%s", DEMO_EMAIL, " (password set from DEMO_PASSWORD)" if password_set else "")
 
         existing = db.scalar(select(Listing.id).limit(1))
         if existing:

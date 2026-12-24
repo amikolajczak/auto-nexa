@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _DEV_SECRET = "dev-only-insecure-secret-change-me"  # >= 32 bytes so HS256 does not warn in development
 _PLACEHOLDER_SECRETS = {_DEV_SECRET, "dev-secret-change-me", "change-me-to-a-long-random-string"}
 _MIN_SECRET_LENGTH = 32
+DEFAULT_DEMO_PASSWORD = "demo12345"
 
 
 class Settings(BaseSettings):
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
     log_format: Literal["json", "console"] = "json"
     # When true: registration auto-verifies email (no confirmation required)
     demo_mode: bool = True
+    # Password of the seeded demo@example.com account. The default is published in the README
+    # for local use; the seed refuses it in production (app.services.demo_account).
+    demo_password: str = DEFAULT_DEMO_PASSWORD
     secret_key: str = _DEV_SECRET
     access_token_expire_minutes: int = 1440
     # Vite dev server (5173) and the production nginx image (8080); nothing serves on 3000.
