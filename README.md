@@ -186,6 +186,7 @@ the problem, the options considered, the choice and its costs.
 | API contract | Errors and messages carry stable codes; the UI translates them, a test keeps both dictionaries complete | [0012](docs/decisions/0012-coded-api-errors-translated-in-the-ui.md) |
 | Email | Sent in the language of the request that triggers it; no stored preference needed | [0013](docs/decisions/0013-emails-in-the-language-of-the-request.md) |
 | Copilot search | A buy turn refines the search the client sends instead of replacing it | [0014](docs/decisions/0014-copilot-refines-the-current-search.md) |
+| Retrieval | Small hosts run MiniLM, zero-padded to the same vector column: same schema, measured trade-off | [0015](docs/decisions/0015-lighter-embedding-model-zero-padded.md) |
 
 How the system would change at 10× and 100× traffic: [`docs/scalability.md`](docs/scalability.md).
 

@@ -16,3 +16,4 @@
 | [0012](0012-coded-api-errors-translated-in-the-ui.md) | Coded API errors, translated in the UI | Accepted |
 | [0013](0013-emails-in-the-language-of-the-request.md) | Emails in the language of the request that sends them | Accepted |
 | [0014](0014-copilot-refines-the-current-search.md) | A buy turn refines the current search | Accepted |
+| [0015](0015-lighter-embedding-model-zero-padded.md) | A lighter embedding model for small hosts, zero-padded to the same column | Accepted |
