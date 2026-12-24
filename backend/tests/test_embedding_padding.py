@@ -3,7 +3,7 @@ import math
 import pytest
 
 from app.core.config import Settings
-from app.rag.embeddings import LocalEmbeddings, ZeroPadded, build_embedding_provider
+from app.rag.embeddings import LOCAL_COLUMN_DIMS, LocalEmbeddings, ZeroPadded, build_embedding_provider
 
 MINILM = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
@@ -52,11 +52,11 @@ def test_padding_is_recorded_so_a_model_change_reindexes() -> None:
 
 
 def test_a_smaller_local_model_is_padded_to_the_column() -> None:
-    provider = build_embedding_provider(_settings(embedding_local_model=MINILM, embedding_dims=1024))
+    provider = build_embedding_provider(_settings(embedding_local_model=MINILM))
 
     assert isinstance(provider, ZeroPadded)
     assert isinstance(provider.inner, LocalEmbeddings)
-    assert provider.dims == 1024
+    assert provider.dims == LOCAL_COLUMN_DIMS == 1024
 
 
 def test_a_local_model_of_the_column_size_is_used_as_is() -> None:
@@ -65,6 +65,15 @@ def test_a_local_model_of_the_column_size_is_used_as_is() -> None:
     assert isinstance(provider, LocalEmbeddings)
 
 
+def test_a_stale_embedding_dims_does_not_resize_a_local_model() -> None:
+    # .env files from before ADR 0006 still say 1536; it sizes only the api and hash providers.
+    provider = build_embedding_provider(
+        _settings(embedding_local_model="intfloat/multilingual-e5-large", embedding_dims=1536)
+    )
+
+    assert provider.dims == 1024
+
+
 def test_a_model_larger_than_the_column_is_refused() -> None:
-    with pytest.raises(ValueError, match="EMBEDDING_DIMS"):
-        build_embedding_provider(_settings(embedding_local_model=MINILM, embedding_dims=256))
+    with pytest.raises(ValueError, match="vector column"):
+        build_embedding_provider(_settings(embedding_local_model=MINILM), column_dims=256)

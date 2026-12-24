@@ -4,8 +4,8 @@
 - local: a multilingual model run on CPU through fastembed (ONNX, no PyTorch). Works offline.
 - api:   an OpenAI-compatible /embeddings endpoint (EMBEDDING_BASE_URL, EMBEDDING_API_KEY).
 
-The stored dimension is EMBEDDING_DIMS (the column, 1024). A local model with fewer dimensions
-is zero-padded to it (`ZeroPadded`), so the database column, the ORM type and the vectors
+Local models are stored in the 1024-dimensional column of migration 008; one with fewer
+dimensions is zero-padded to it (`ZeroPadded`), so the database column, the ORM type and the vectors
 themselves cannot disagree (see `embedding_dims`).
 """
 
@@ -45,6 +45,12 @@ LOCAL_MODELS: dict[str, LocalModel] = {
         dims=1024, query_prefix="query: ", passage_prefix="passage: ", max_distance=0.20
     ),
 }
+
+
+# document_chunks.embedding as created by migration 008. Local models are padded to it, never
+# to EMBEDDING_DIMS: that setting sizes only the api and hash providers, and older .env files
+# still carry the pre-0006 value 1536.
+LOCAL_COLUMN_DIMS = 1024
 
 
 class EmbeddingProvider(Protocol):
@@ -140,7 +146,7 @@ class ApiEmbeddings:
 
 
 class ZeroPadded:
-    """A smaller model's vectors, extended with zeros to the column dimension (EMBEDDING_DIMS).
+    """A smaller model's vectors, extended with zeros to the column dimension.
 
     Zeros add nothing to dot products or norms, so cosine distances, rankings and calibrated
     thresholds are exactly those of the model itself. One schema then serves every model, and
@@ -163,15 +169,15 @@ class ZeroPadded:
         return {**self.inner.describe(), "dims": self.dims, "model_dims": self.inner.dims}
 
 
-def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
+def build_embedding_provider(settings: Settings, column_dims: int = LOCAL_COLUMN_DIMS) -> EmbeddingProvider:
     if settings.embedding_provider == "local":
         local = LocalEmbeddings(settings.embedding_local_model, settings.embedding_cache_dir or None)
-        if local.dims > settings.embedding_dims:
+        if local.dims > column_dims:
             raise ValueError(
-                f"{local.model_name} produces {local.dims} dimensions, more than EMBEDDING_DIMS="
-                f"{settings.embedding_dims} (the vector column); resize the column with a migration"
+                f"{local.model_name} produces {local.dims} dimensions, more than the vector column "
+                f"({column_dims}); resize the column with a migration"
             )
-        return local if local.dims == settings.embedding_dims else ZeroPadded(local, settings.embedding_dims)
+        return local if local.dims == column_dims else ZeroPadded(local, column_dims)
     if settings.embedding_provider == "api":
         return ApiEmbeddings(
             settings.embedding_base_url, settings.embedding_api_key, settings.embedding_model, settings.embedding_dims
