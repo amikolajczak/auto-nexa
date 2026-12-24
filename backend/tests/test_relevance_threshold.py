@@ -12,6 +12,16 @@ def test_uncalibrated_provider_has_no_cut_off() -> None:
     assert relevance_threshold() is None  # tests run on the hash provider
 
 
+def test_a_padded_model_keeps_its_own_calibration(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.rag import embeddings
+
+    model = "intfloat/multilingual-e5-large"
+    padded = embeddings.ZeroPadded(embeddings.LocalEmbeddings(model, cache_dir=None), dims=2048)
+    monkeypatch.setattr(embeddings, "get_embedding_provider", lambda: padded)
+
+    assert relevance_threshold() == LOCAL_MODELS[model].max_distance
+
+
 def test_configured_override_wins(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "retrieval_max_distance", 0.3)
 
