@@ -39,7 +39,7 @@ docker compose up --build
 |--|--|
 | Web UI | http://localhost:5173 |
 | API docs (OpenAPI) | http://localhost:8000/docs |
-| Demo user | `demo@example.com` / `demo12345` |
+| Demo user | `demo@example.com` / `demo12345` (local default; set `DEMO_PASSWORD` to change it, required in production) |
 
 The first start downloads the embedding model (~2.2 GB) into a Docker volume. This is the
 development stack: `docker-compose.yml` plus the auto-loaded `docker-compose.override.yml`
