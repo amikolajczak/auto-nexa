@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-24T11:13:28+00:00",
+  "date": "2026-12-24T11:16:23+00:00",
   "embeddings": {
     "provider": "local",
     "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-    "dims": 1536,
+    "dims": 1024,
     "model_dims": 384
   },
   "mode": "vector",
@@ -32,8 +32,8 @@
     }
   },
   "latency_ms": {
-    "median": 29.2,
-    "p95": 37.7
+    "median": 31.7,
+    "p95": 44.9
   },
   "best_cosine_distance": {
     "in-scope": {

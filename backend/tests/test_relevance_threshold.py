@@ -8,6 +8,11 @@ def test_default_model_has_a_calibrated_threshold() -> None:
     assert LOCAL_MODELS[get_settings().embedding_local_model].max_distance == 0.20
 
 
+def test_the_light_model_has_its_own_calibrated_threshold() -> None:
+    # MiniLM's distances run much higher than e5's: e5's 0.20 would reject almost every answer.
+    assert LOCAL_MODELS["sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"].max_distance == 0.70
+
+
 def test_uncalibrated_provider_has_no_cut_off() -> None:
     assert relevance_threshold() is None  # tests run on the hash provider
 
