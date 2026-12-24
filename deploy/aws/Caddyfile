@@ -1,0 +1,23 @@
+# SITE_ADDRESS is a host name (e.g. 3-121-45-67.sslip.io): Caddy obtains and renews its
+# Let's Encrypt certificate and redirects HTTP to HTTPS.
+{$SITE_ADDRESS} {
+	# API, its health checks and its OpenAPI docs. flush_interval -1 passes the copilot's
+	# streamed answers (SSE) through as they are written.
+	@api path /api/* /health/* /docs /docs/* /redoc /openapi.json
+	handle @api {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	# Everything else is the single-page app.
+	handle {
+		reverse_proxy web:8080
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}

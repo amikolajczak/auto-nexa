@@ -1,0 +1,55 @@
+name: Publish images
+
+# Pushes the production images to GitHub Container Registry once CI has passed on main, so a
+# small server pulls them instead of building (docs/DEPLOY_AWS.md). Tags: latest, sha-<commit>.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-images
+  # Never stop halfway: the API and web images of one commit are published together.
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: API and web images to GHCR
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit CI tested, not whatever main points to by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Image names and tags
+        id: names
+        run: |
+          owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          echo "api=ghcr.io/${owner}/auto-nexa-api" >> "$GITHUB_OUTPUT"
+          echo "web=ghcr.io/${owner}/auto-nexa-web" >> "$GITHUB_OUTPUT"
+          echo "sha=sha-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        run: echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io --username '${{ github.actor }}' --password-stdin
+
+      - name: API image
+        run: |
+          docker build --file backend/Dockerfile \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --tag "${{ steps.names.outputs.api }}:latest" --tag "${{ steps.names.outputs.api }}:${{ steps.names.outputs.sha }}" .
+          docker push --all-tags "${{ steps.names.outputs.api }}"
+
+      - name: Web image (calls the API on its own origin)
+        run: |
+          docker build --target prod --build-arg VITE_API_URL= \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --tag "${{ steps.names.outputs.web }}:latest" --tag "${{ steps.names.outputs.web }}:${{ steps.names.outputs.sha }}" frontend
+          docker push --all-tags "${{ steps.names.outputs.web }}"
