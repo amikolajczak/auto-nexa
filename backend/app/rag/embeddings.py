@@ -4,8 +4,9 @@
 - local: a multilingual model run on CPU through fastembed (ONNX, no PyTorch). Works offline.
 - api:   an OpenAI-compatible /embeddings endpoint (EMBEDDING_BASE_URL, EMBEDDING_API_KEY).
 
-The vector dimension follows from the provider, so the database column, the ORM type and the
-vectors themselves cannot disagree (see `embedding_dims`).
+The stored dimension is EMBEDDING_DIMS (the column, 1024). A local model with fewer dimensions
+is zero-padded to it (`ZeroPadded`), so the database column, the ORM type and the vectors
+themselves cannot disagree (see `embedding_dims`).
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from typing import Any, Protocol
 import httpx
 import numpy as np
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -138,16 +139,49 @@ class ApiEmbeddings:
         return {"provider": "api", "model": self._model, "dims": self.dims}
 
 
-@cache
-def get_embedding_provider() -> EmbeddingProvider:
-    settings = get_settings()
+class ZeroPadded:
+    """A smaller model's vectors, extended with zeros to the column dimension (EMBEDDING_DIMS).
+
+    Zeros add nothing to dot products or norms, so cosine distances, rankings and calibrated
+    thresholds are exactly those of the model itself. One schema then serves every model, and
+    a deployment with little memory can run a lighter one without a migration (ADR 0015).
+    """
+
+    def __init__(self, inner: EmbeddingProvider, dims: int) -> None:
+        self.inner = inner
+        self.dims = dims
+        self._padding = [0.0] * (dims - inner.dims)
+
+    def embed_passages(self, texts: list[str]) -> list[list[float]]:
+        return [vector + self._padding for vector in self.inner.embed_passages(texts)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.inner.embed_query(text) + self._padding
+
+    def describe(self) -> dict[str, Any]:
+        # Part of the ingest fingerprint: switching models re-embeds the knowledge base.
+        return {**self.inner.describe(), "dims": self.dims, "model_dims": self.inner.dims}
+
+
+def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
     if settings.embedding_provider == "local":
-        return LocalEmbeddings(settings.embedding_local_model, settings.embedding_cache_dir or None)
+        local = LocalEmbeddings(settings.embedding_local_model, settings.embedding_cache_dir or None)
+        if local.dims > settings.embedding_dims:
+            raise ValueError(
+                f"{local.model_name} produces {local.dims} dimensions, more than EMBEDDING_DIMS="
+                f"{settings.embedding_dims} (the vector column); resize the column with a migration"
+            )
+        return local if local.dims == settings.embedding_dims else ZeroPadded(local, settings.embedding_dims)
     if settings.embedding_provider == "api":
         return ApiEmbeddings(
             settings.embedding_base_url, settings.embedding_api_key, settings.embedding_model, settings.embedding_dims
         )
     return HashEmbeddings(settings.embedding_dims)
+
+
+@cache
+def get_embedding_provider() -> EmbeddingProvider:
+    return build_embedding_provider(get_settings())
 
 
 def embedding_dims() -> int:
@@ -161,6 +195,8 @@ def relevance_threshold() -> float | None:
     if settings.retrieval_max_distance is not None:
         return settings.retrieval_max_distance
     provider = get_embedding_provider()
+    if isinstance(provider, ZeroPadded):
+        provider = provider.inner
     return provider.spec.max_distance if isinstance(provider, LocalEmbeddings) else None
 
 
