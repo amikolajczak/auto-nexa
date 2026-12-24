@@ -25,7 +25,11 @@ Optional MinIO (`docker compose --profile s3` only):
 | | |
 |--|--|
 | Email | `demo@example.com` |
-| Password | `demo12345` |
+| Password | `demo12345`, or `DEMO_PASSWORD` from `.env` |
+
+The seed creates this account and, when `DEMO_PASSWORD` changes, sets the new password on the
+next run (`docker compose exec api python -m scripts.seed`). With `APP_ENV=production` the seed
+refuses the default, which is published here.
 
 Login: http://localhost:5173/login · Register: http://localhost:5173/register  
 
