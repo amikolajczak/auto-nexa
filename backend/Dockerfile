@@ -30,6 +30,8 @@ COPY --chown=app:app backend/alembic ./alembic
 COPY --chown=app:app backend/app ./app
 COPY --chown=app:app knowledge ./knowledge
 COPY --chown=app:app scripts ./scripts
+# Demo listing photos (assets/seed_cars/CREDITS.md); the seed copies them into storage.
+COPY --chown=app:app assets/seed_cars ./assets/seed_cars
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=300s --retries=5 \
