@@ -235,7 +235,7 @@ const en: Dict = {
   "auth.noAccount": "No account? Sign up",
   "auth.unverified": "Email not verified — you can resend the link below.",
   "auth.registerTitle": "Sign up",
-  "auth.registerHint": "Create an account (demo mode skips email verification).",
+  "auth.registerHint": "Create an account to publish listings and use the copilot.",
   "auth.firstName": "First name",
   "auth.lastName": "Last name",
   "auth.phone": "Phone number",
