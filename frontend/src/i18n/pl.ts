@@ -236,7 +236,7 @@ const pl: Dict = {
   "auth.noAccount": "Nie masz konta? Zarejestruj się",
   "auth.unverified": "Konto niepotwierdzone — możesz wysłać link ponownie poniżej.",
   "auth.registerTitle": "Rejestracja",
-  "auth.registerHint": "Utwórz konto (w trybie demo bez potwierdzenia e-mail).",
+  "auth.registerHint": "Załóż konto, aby wystawiać ogłoszenia i korzystać z copilota.",
   "auth.firstName": "Imię",
   "auth.lastName": "Nazwisko",
   "auth.phone": "Numer telefonu",
