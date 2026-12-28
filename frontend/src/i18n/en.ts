@@ -12,6 +12,7 @@ const en: Dict = {
   "nav.lang.pl": "PL",
   "nav.lang.en": "EN",
   "nav.langAria": "Language",
+  "nav.menu": "Menu",
 
   "common.loading": "Loading…",
   "common.redirecting": "Redirecting…",

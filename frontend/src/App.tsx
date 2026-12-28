@@ -26,11 +26,16 @@ function AuthRedirect() {
 function loadCopilotOpen(): boolean {
   try {
     const raw = sessionStorage.getItem("ac_copilot_open");
-    if (raw === null) return true;
+    if (raw === null) return isWideScreen();
     return raw === "1";
   } catch {
-    return true;
+    return isWideScreen();
   }
+}
+
+// Beside the content on wide screens; on a phone it would cover the page, so it starts minimised.
+function isWideScreen(): boolean {
+  return typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1024px)").matches;
 }
 
 function LangSwitch() {
@@ -57,10 +62,44 @@ function LangSwitch() {
   );
 }
 
+function NavLinks({ token, logout }: { token: string | null; logout: () => void }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Link to="/" className="hover:text-accent">
+        {t("nav.listings")}
+      </Link>
+      <Link to="/sell" className="hover:text-accent">
+        {t("nav.sell")}
+      </Link>
+      {token && (
+        <Link to="/my-listings" className="hover:text-accent">
+          {t("nav.myListings")}
+        </Link>
+      )}
+      {token ? (
+        <button type="button" onClick={logout} className="rounded-full bg-ink px-3 py-1.5 text-white">
+          {t("nav.logout")}
+        </button>
+      ) : (
+        <>
+          <Link to="/register" className="hover:text-accent">
+            {t("nav.register")}
+          </Link>
+          <Link to="/login" className="rounded-full bg-accent px-3 py-1.5 text-white">
+            {t("nav.login")}
+          </Link>
+        </>
+      )}
+    </>
+  );
+}
+
 export default function App() {
   const { token, logout } = useAuth();
   const { t } = useI18n();
   const [copilotOpen, setCopilotOpen] = useState(loadCopilotOpen);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const onOpenChange = useCallback((open: boolean) => {
     setCopilotOpen(open);
@@ -79,38 +118,50 @@ export default function App() {
             <img
               src="/logo.png"
               alt="Auto Nexa"
-              className="h-11 w-auto max-w-[280px] object-contain object-left sm:h-12 sm:max-w-[320px]"
+              className="h-11 w-auto max-w-[190px] object-contain object-left sm:h-12 sm:max-w-[320px]"
             />
           </Link>
-          <nav className="flex items-center gap-3 text-sm font-medium sm:gap-4">
+          {/* Wide screens: the links sit in the bar. */}
+          <nav className="hidden items-center gap-4 text-sm font-medium lg:flex">
             <LangSwitch />
-            <Link to="/" className="hover:text-accent">
-              {t("nav.listings")}
-            </Link>
-            <Link to="/sell" className="hover:text-accent">
-              {t("nav.sell")}
-            </Link>
-            {token && (
-              <Link to="/my-listings" className="hover:text-accent">
-                {t("nav.myListings")}
-              </Link>
-            )}
-            {token ? (
-              <button type="button" onClick={logout} className="rounded-full bg-ink px-3 py-1.5 text-white">
-                {t("nav.logout")}
-              </button>
-            ) : (
-              <>
-                <Link to="/register" className="hover:text-accent">
-                  {t("nav.register")}
-                </Link>
-                <Link to="/login" className="rounded-full bg-accent px-3 py-1.5 text-white">
-                  {t("nav.login")}
-                </Link>
-              </>
-            )}
+            <NavLinks token={token} logout={logout} />
           </nav>
+          {/* Narrow screens: they don't fit, so they fold into a menu under the bar. */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <LangSwitch />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="rounded-lg p-2 text-ink hover:bg-slate-100"
+              aria-label={t("nav.menu")}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
+          </div>
         </div>
+        {menuOpen && (
+          <nav
+            id="mobile-menu"
+            className="flex flex-col items-start gap-3 border-t border-slate-200/80 px-4 py-4 text-base font-medium lg:hidden"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a, button")) setMenuOpen(false);
+            }}
+          >
+            <NavLinks token={token} logout={logout} />
+          </nav>
+        )}
       </header>
       <main className={`mx-auto max-w-6xl px-4 pb-6 pt-24 ${copilotOpen ? "lg:pr-[360px]" : ""}`}>
         <Routes>
