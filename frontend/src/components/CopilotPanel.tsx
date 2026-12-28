@@ -165,7 +165,7 @@ export default function CopilotPanel({ open, onOpenChange }: Props) {
 
   return (
     <aside
-      className="fixed bottom-4 right-4 z-40 flex h-[min(70vh,560px)] w-[min(100%-2rem,340px)] flex-col rounded-2xl border border-slate-200 bg-white shadow-xl"
+      className="fixed inset-x-2 bottom-2 z-40 flex h-[min(80dvh,560px)] flex-col rounded-2xl border border-slate-200 bg-white shadow-xl lg:inset-x-auto lg:bottom-4 lg:right-4 lg:h-[min(70vh,560px)] lg:w-[340px]"
       aria-label="Copilot"
     >
       <style>{`@keyframes ac-copilot-spin{to{transform:rotate(360deg)}}`}</style>
