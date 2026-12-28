@@ -14,6 +14,9 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import MyListingsPage from "./pages/MyListingsPage";
 import EditListingPage from "./pages/EditListingPage";
 
+// The photos of the demo listings are CC BY / CC BY-SA: their authors are credited here.
+const PHOTO_CREDITS_URL = "https://github.com/amikolajczak/auto-nexa/blob/main/assets/seed_cars/CREDITS.md";
+
 function AuthRedirect() {
   const [params] = useSearchParams();
   const qs = params.toString();
@@ -124,6 +127,12 @@ export default function App() {
           <Route path="/auth" element={<AuthRedirect />} />
         </Routes>
       </main>
+      <footer className={`mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500 ${copilotOpen ? "lg:pr-[360px]" : ""}`}>
+        {t("footer.photos")}{" "}
+        <a className="underline hover:text-slate-700" href={PHOTO_CREDITS_URL} target="_blank" rel="noreferrer">
+          {t("footer.photoCredits")}
+        </a>
+      </footer>
       <CopilotPanel open={copilotOpen} onOpenChange={onOpenChange} />
     </div>
   );
