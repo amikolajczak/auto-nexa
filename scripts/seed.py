@@ -20,8 +20,10 @@ sys.path.insert(0, str(_backend if _backend.exists() else _root))
 from app.core.config import get_settings  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.models.listing import Listing, ListingImage  # noqa: E402
+from app.models.user import User  # noqa: E402
 from app.rag.ingest import reindex_knowledge  # noqa: E402
 from app.services.demo_account import DEMO_EMAIL, ensure_demo_user  # noqa: E402
+from app.services.seed_photos import sync_seed_photos  # noqa: E402
 from app.services.storage import get_storage  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
@@ -135,6 +137,7 @@ SAMPLE_LISTINGS = [
         city="Gdańsk",
         voivodeship="pomorskie",
         description="Benzyna, idealny do miasta.",
+        color="srebrny",
     ),
     _row(
         title="Audi A4 Avant",
@@ -156,6 +159,7 @@ SAMPLE_LISTINGS = [
         voivodeship="dolnośląskie",
         description="Kombi, hak, pełna historia.",
         equipment=["abs", "tow_hitch", "navigation", "parking_sensors_rear", "camera_rear"],
+        color="czarny",
     ),
     _row(
         title="Skoda Octavia 1.4 TSI",
@@ -174,6 +178,7 @@ SAMPLE_LISTINGS = [
         city="Warszawa",
         voivodeship="mazowieckie",
         description="Gwarancja do 2027.",
+        color="niebieski",
     ),
     _row(
         title="Opel Astra",
@@ -191,6 +196,7 @@ SAMPLE_LISTINGS = [
         city="Lublin",
         voivodeship="lubelskie",
         description="Ekonomiczna benzyna.",
+        color="szary",
     ),
     _row(
         title="Ford Focus 2.0 TDCi",
@@ -208,6 +214,7 @@ SAMPLE_LISTINGS = [
         city="Szczecin",
         voivodeship="zachodniopomorskie",
         description="Diesel, dobre spalanie.",
+        color="niebieski",
     ),
     _row(
         title="Toyota Yaris",
@@ -225,6 +232,7 @@ SAMPLE_LISTINGS = [
         city="Katowice",
         voivodeship="śląskie",
         description="Miejski, niezawodny.",
+        color="biały",
     ),
     _row(
         title="BMW X1",
@@ -247,15 +255,39 @@ SAMPLE_LISTINGS = [
         seller_type="company",
         description="SUV, bogate wyposażenie.",
         equipment=["abs", "seats_leather", "seats_heated", "navigation", "keyless", "ac_automatic"],
+        color="biały",
     ),
 ]
 
 
-def _jpeg_bytes(color: tuple[int, int, int], label: str) -> bytes:
+# Only for a listing whose folder in assets/seed_cars has no photos.
+_PLACEHOLDER_COLORS = [(30, 64, 175), (15, 118, 110), (127, 29, 29), (55, 48, 163), (71, 85, 105)]
+
+
+def _jpeg_bytes(color: tuple[int, int, int]) -> bytes:
     img = Image.new("RGB", (640, 400), color)
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=80)
     return buf.getvalue()
+
+
+def _photos(cars_root: Path, sample: dict) -> list[Path]:
+    """assets/seed_cars/<Make>_<Model>/*.jpg in name order; the first is the primary photo."""
+    folder = cars_root / f"{sample['make']}_{sample['model']}"
+    return sorted(folder.glob("*.jpg"))[:5] if folder.is_dir() else []
+
+
+def _refresh_seed_photos(db, storage, user: User, cars_root: Path) -> int:
+    """Bring listings seeded earlier up to date with the photos, and the colour they show."""
+    refreshed = 0
+    for sample in SAMPLE_LISTINGS:
+        listing = db.scalars(
+            select(Listing).where(Listing.owner_id == user.id, Listing.title == sample["title"])
+        ).first()
+        if listing and sync_seed_photos(db, storage, listing, _photos(cars_root, sample)):
+            listing.color = sample.get("color")
+            refreshed += 1
+    return refreshed
 
 
 def main() -> None:
@@ -268,47 +300,24 @@ def main() -> None:
         # Never log the password itself: outside development it comes from a secret.
         logger.info("Demo user %s ready%s", DEMO_EMAIL, " (password set from DEMO_PASSWORD)" if password_set else "")
 
+        cars_root = Path("/app/assets/seed_cars")
+        if not cars_root.is_dir():
+            cars_root = _root / "assets" / "seed_cars"
         existing = db.scalar(select(Listing.id).limit(1))
         if existing:
-            logger.info("Listings already seeded — skipping listings")
+            refreshed = _refresh_seed_photos(db, storage, user, cars_root)
+            db.commit()
+            logger.info("Listings already seeded — skipping listings; photos refreshed on %s", refreshed)
         else:
-            colors = [
-                (30, 64, 175),
-                (15, 118, 110),
-                (127, 29, 29),
-                (55, 48, 163),
-                (21, 128, 61),
-                (180, 83, 9),
-                (71, 85, 105),
-                (14, 116, 144),
-                (124, 58, 237),
-                (190, 24, 93),
-            ]
-            cars_root = Path("/app/assets/seed_cars")
-            if not cars_root.is_dir():
-                cars_root = _root / "assets" / "seed_cars"
             for idx, sample in enumerate(SAMPLE_LISTINGS):
                 listing = Listing(owner_id=user.id, status="active", **sample)
                 db.add(listing)
                 db.flush()
-                photo_dir = cars_root / f"{sample['make']}_{sample['model']}"
-                photos = sorted(photo_dir.glob("*.jpg")) if photo_dir.is_dir() else []
-                if photos:
-                    for pidx, path in enumerate(photos[:5]):
-                        key = f"listings/{listing.id}/seed_{path.name}"
-                        storage.put_bytes(key, path.read_bytes(), "image/jpeg")
-                        db.add(
-                            ListingImage(
-                                listing_id=listing.id,
-                                object_key=key,
-                                content_type="image/jpeg",
-                                sort_order=pidx,
-                                is_primary=pidx == 0,
-                            )
-                        )
-                else:
+                if not sync_seed_photos(db, storage, listing, _photos(cars_root, sample)):
                     key = f"listings/{listing.id}/seed_primary.jpg"
-                    storage.put_bytes(key, _jpeg_bytes(colors[idx % len(colors)], sample["title"]), "image/jpeg")
+                    storage.put_bytes(
+                        key, _jpeg_bytes(_PLACEHOLDER_COLORS[idx % len(_PLACEHOLDER_COLORS)]), "image/jpeg"
+                    )
                     db.add(
                         ListingImage(
                             listing_id=listing.id,
