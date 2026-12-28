@@ -2,6 +2,8 @@ import type { Dict } from "./types";
 
 const pl: Dict = {
   "nav.listings": "Oferty",
+  "footer.photos": "Zdjęcia aut: Wikimedia Commons, CC BY i CC BY-SA.",
+  "footer.photoCredits": "Autorzy i licencje",
   "nav.sell": "Sprzedaj",
   "nav.myListings": "Moje oferty",
   "nav.login": "Zaloguj",
