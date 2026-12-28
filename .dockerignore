@@ -12,7 +12,9 @@
 **/.mypy_cache
 frontend
 docs
-assets
+# Only the seed photos go into the image.
+assets/*
+!assets/seed_cars
 backend/tests
 backend/eval
 REFACTOR_PLAN.md
