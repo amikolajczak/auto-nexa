@@ -22,6 +22,12 @@ test("a new user signs up and logs in", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 });
 
+test("the login form starts empty: no account's credentials are shipped in the page", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByPlaceholder("Email")).toHaveValue("");
+  await expect(page.getByPlaceholder("Password")).toHaveValue("");
+});
+
 test("a wrong password shows a readable message, not the API's JSON", async ({ page }) => {
   await page.goto("/login");
   await page.getByPlaceholder("Email").fill("demo@example.com");
