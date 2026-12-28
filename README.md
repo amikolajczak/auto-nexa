@@ -13,7 +13,11 @@ filters: a listing is published by the seller, after they review the form.
 extracts facts and answers through schema-validated structured outputs; without one the
 copilot runs the same contract on local heuristics. Embeddings are always local.
 
-Demo: [`docs/demo.mp4`](./docs/demo.mp4) (script: [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md)).
+**Live demo:** https://auto-nexa.duckdns.org. Register with your email address, confirm it
+through the link you receive, and open the Copilot. The copilot runs on Claude Haiku 5.5 under
+a monthly spend limit. The site runs on one 2 GB EC2 instance
+([`docs/DEPLOY_AWS.md`](./docs/DEPLOY_AWS.md)), paid for with AWS free-plan credits, so it
+stays up only while they last.
 
 ## What to look at
 

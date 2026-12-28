@@ -195,7 +195,7 @@ After a change to the frontend or the API, add `--build` again so the images are
 | Sell | `Selling a Seat Altea 2012, 180k km, diesel, 19k` |
 | RAG / FAQ | `How long do I have to edit a listing?` |
 
-Recording notes: [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) · video: [demo.mp4](./demo.mp4)
+Live demo: https://auto-nexa.duckdns.org
 
 ---
 
@@ -234,5 +234,3 @@ Full template: [../.env.example](../.env.example)
 |------|----------|
 | [COMMANDS.md](./COMMANDS.md) | This file |
 | [DEPLOY_AWS.md](./DEPLOY_AWS.md) | Deploying to one EC2 instance behind Caddy |
-| [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) | Recording scenario |
-| [demo.mp4](./demo.mp4) | Product demo video |
